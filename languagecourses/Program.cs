@@ -118,7 +118,7 @@ internal class Program
         }
     }
     
-    // Виводить усі записи таблицею з вирівняними стовпцями. Перебір до count, а не до Length
+    // Виводить усі записи таблицею. Перебір до count, а не до Length
     static void PrintStudents(string[] contracts, string[] surnames, string[] languages,
         int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
         double[] scores, int count)
@@ -128,13 +128,11 @@ internal class Program
             Console.WriteLine("Записів поки немає.");
             return;
         }
-        Console.WriteLine($"{"Договір",-9}{"Прізвище",-16}{"Мова",-13}{"Рівень",7} " +
-                          $"{"Група",-8}{"Початок",11}{"Міс.",6}{"Бал",8}");
-        Console.WriteLine(new string('-', 79));
+        PrintHeader();
         for (int i = 0; i < count; i++)
         {
-            Console.WriteLine($"{contracts[i],-9}{surnames[i],-16}{languages[i],-13}{levelIds[i],7} " +
-                              $"{groups[i],-8}{startDates[i],11:dd.MM.yyyy}{paidMonths[i],6}{scores[i],8:F1}");
+            PrintRow(contracts, surnames, languages, levelIds, groups,
+                startDates, paidMonths, scores, i);
         }
         Console.WriteLine($"\nЗаписів: {count}.");
     }
@@ -295,7 +293,7 @@ static double AverageScore(string[] groups, double[] scores, int count, string g
 
 // Виводить середній бал по кожній групі. Унікальні групи шукаємо вручну циклом
 static void PrintGroupAverages(string[] groups, double[] scores, int count)
-{
+ {
     if (count == 0)
     {
         return;
@@ -323,5 +321,22 @@ static void PrintGroupAverages(string[] groups, double[] scores, int count)
         seenCount++;
         Console.WriteLine($"  {groups[i],-8}{AverageScore(groups, scores, count, groups[i]),8:F2}");
     }
-}
+ }
+
+// Шапка таблиці слухачів
+ static void PrintHeader()
+ {
+     Console.WriteLine($"{"Договір",-9}{"Прізвище",-16}{"Мова",-13}{"Рівень",7} " +
+                       $"{"Група",-8}{"Початок",11}{"Міс.",6}{"Бал",8}");
+     Console.WriteLine(new string('-', 79));
+ }
+
+// Один рядок таблиці: запис з індексом i
+ static void PrintRow(string[] contracts, string[] surnames, string[] languages,
+     int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
+     double[] scores, int i)
+ {
+     Console.WriteLine($"{contracts[i],-9}{surnames[i],-16}{languages[i],-13}{levelIds[i],7} " +
+                       $"{groups[i],-8}{startDates[i],11:dd.MM.yyyy}{paidMonths[i],6}{scores[i],8:F1}");
+ }
 }
