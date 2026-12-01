@@ -44,7 +44,7 @@ internal class Program
                     Pause();
                     break;
                 case "3":
-                    SearchBySurname(contracts, surnames, languages, levelIds, groups,
+                    SearchStudents(contracts, surnames, languages, levelIds, groups,
                         startDates, paidMonths, scores, count);
                     Pause();
                     break;
@@ -374,6 +374,68 @@ static void PrintGroupAverages(string[] groups, double[] scores, int count)
      else
      {
          Console.WriteLine($"\nЗнайдено: {found}.");
+     }
+ }
+ 
+ // Пошук за діапазоном балу: від і до включно. Нижня межа не більша за верхню
+ static void SearchByScore(string[] contracts, string[] surnames, string[] languages,
+     int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
+     double[] scores, int count)
+ {
+     if (count == 0)
+     {
+         Console.WriteLine("Сховище порожнє.");
+         return;
+     }
+     double low = ReadDouble("Бал від (0-100): ", 0, 100);
+     double high = ReadDouble("Бал до (0-100): ", 0, 100);
+     if (low > high)
+     {
+         Console.WriteLine("Помилка: нижня межа більша за верхню.");
+         return;
+     }
+     int found = 0;
+     for (int i = 0; i < count; i++)
+     {
+         if (scores[i] >= low && scores[i] <= high)
+         {
+             if (found == 0)
+             {
+                 PrintHeader();
+             }
+             PrintRow(contracts, surnames, languages, levelIds, groups,
+                 startDates, paidMonths, scores, i);
+             found++;
+         }
+     }
+     if (found == 0)
+     {
+         Console.WriteLine($"У діапазоні {low:F1}-{high:F1} записів немає.");
+     }
+     else
+     {
+         Console.WriteLine($"\nЗнайдено: {found}.");
+     }
+ }
+
+// вибір способу пошуку
+ static void SearchStudents(string[] contracts, string[] surnames, string[] languages,
+     int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
+     double[] scores, int count)
+ {
+     Console.WriteLine("Пошук:");
+     Console.WriteLine("1 - за частиною прізвища");
+     Console.WriteLine("2 - за діапазоном балу");
+     int mode = ReadInt("Спосіб пошуку (1-2): ", 1, 2);
+     if (mode == 1)
+     {
+         SearchBySurname(contracts, surnames, languages, levelIds, groups,
+             startDates, paidMonths, scores, count);
+     }
+     else
+     {
+         SearchByScore(contracts, surnames, languages, levelIds, groups,
+             startDates, paidMonths, scores, count);
      }
  }
 }
