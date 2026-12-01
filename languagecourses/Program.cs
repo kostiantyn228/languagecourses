@@ -44,6 +44,10 @@ internal class Program
                     Pause();
                     break;
                 case "3":
+                    SearchBySurname(contracts, surnames, languages, levelIds, groups,
+                        startDates, paidMonths, scores, count);
+                    Pause();
+                    break;
                 case "4":
                 case "5":
                 case "6":
@@ -338,5 +342,38 @@ static void PrintGroupAverages(string[] groups, double[] scores, int count)
  {
      Console.WriteLine($"{contracts[i],-9}{surnames[i],-16}{languages[i],-13}{levelIds[i],7} " +
                        $"{groups[i],-8}{startDates[i],11:dd.MM.yyyy}{paidMonths[i],6}{scores[i],8:F1}");
+ }
+ static void SearchBySurname(string[] contracts, string[] surnames, string[] languages,
+     int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
+     double[] scores, int count)
+ {
+     if (count == 0)
+     {
+         Console.WriteLine("Сховище порожнє.");
+         return;
+     }
+     string query = ReadText("Частина прізвища: ", 1);
+     int found = 0;
+     for (int i = 0; i < count; i++)
+     {
+         if (surnames[i].Contains(query))
+         {
+             if (found == 0)
+             {
+                 PrintHeader(); // шапку друкуємо лише при першому збігу
+             }
+             PrintRow(contracts, surnames, languages, levelIds, groups,
+                 startDates, paidMonths, scores, i);
+             found++;
+         }
+     }
+     if (found == 0)
+     {
+         Console.WriteLine($"За запитом «{query}» нічого не знайдено.");
+     }
+     else
+     {
+         Console.WriteLine($"\nЗнайдено: {found}.");
+     }
  }
 }
