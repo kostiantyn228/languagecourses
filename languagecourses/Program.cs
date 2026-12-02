@@ -53,7 +53,10 @@ internal class Program
                         startDates, paidMonths, scores, count);
                     Pause();
                     break;
-                case "5":
+                case "5":DeleteStudent(contracts, surnames, languages, levelIds, groups,
+                        startDates, paidMonths, scores, ref count);
+                    Pause();
+                    break;
                 case "6":
                 case "7":
                 case "8":
@@ -615,5 +618,47 @@ static bool ReadOptionalDate(string prompt, out DateTime value)
     }
  }
 
+// Видалення за номером договору зі зсувом ВСІХ паралельних масивів
+ static void DeleteStudent(string[] contracts, string[] surnames, string[] languages,
+     int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
+     double[] scores, ref int count)
+ {
+     if (count == 0)
+     {
+         Console.WriteLine("Сховище порожнє.");
+         return;
+     }
+     int id = ReadInt("Номер договору (число, наприклад 1 для Д-001): ", 1, int.MaxValue);
+     string contract = MakeContract(id);
+     int index = FindIndexByContract(contracts, count, contract);
+     if (index == -1)
+     {
+         Console.WriteLine($"Договору {contract} немає.");
+         return;
+     }
+     Console.Write($"Видалити договір {contract} ({surnames[index]})? (так/ні): ");
+     string answer = Console.ReadLine();
+     if (answer == null || answer.Trim().ToLower() != "так")
+     {
+         Console.WriteLine("Скасовано.");
+         return;
+     }
 
+     // цикл до count - 1, бо на кожному витку береться i + 1
+     for (int i = index; i < count - 1; i++)
+     {
+         contracts[i] = contracts[i + 1];
+         surnames[i] = surnames[i + 1];
+         languages[i] = languages[i + 1];
+         levelIds[i] = levelIds[i + 1];
+         groups[i] = groups[i + 1];
+         startDates[i] = startDates[i + 1];
+         paidMonths[i] = paidMonths[i + 1];
+         scores[i] = scores[i + 1];
+     }
+     count--; // лічильник зменшуємо вже після зсуву
+
+     Console.WriteLine($"Договір {contract} видалено. Лишилося записів: {count}.");
+ }
+ 
 }
