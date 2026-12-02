@@ -49,6 +49,10 @@ internal class Program
                     Pause();
                     break;
                 case "4":
+                    ChangeStudent(contracts, surnames, languages, levelIds, groups,
+                        startDates, paidMonths, scores, count);
+                    Pause();
+                    break;
                 case "5":
                 case "6":
                 case "7":
@@ -438,4 +442,178 @@ static void PrintGroupAverages(string[] groups, double[] scores, int count)
              startDates, paidMonths, scores, count);
      }
  }
+ 
+ // Складає номер договору з числа: 1 -> «Д-001»
+ static string MakeContract(int id)
+ {
+     return "Д-" + id.ToString("D3");
+ }
+
+// Лінійний пошук за номером договору: повертає індекс або -1
+ static int FindIndexByContract(string[] contracts, int count, string contract)
+ {
+     for (int i = 0; i < count; i++)
+     {
+         if (contracts[i] == contract)
+         {
+             return i;
+         }
+     }
+     return -1;
+ }
+
+// Читає рядок для зміни: порожній Enter -> false (поле лишається як було)
+ static bool ReadOptionalText(string prompt, int minLength, out string value)
+ {
+     while (true)
+     {
+         Console.Write(prompt);
+         string text = Console.ReadLine();
+         if (text == null || text.Trim().Length == 0)
+         {
+             value = "";
+             return false;
+         }
+         text = text.Trim();
+         if (text.Length >= minLength)
+         {
+             value = text;
+             return true;
+         }
+         Console.WriteLine($"Помилка: введіть не менше {minLength} симв.");
+     }
+ }
+ 
+ // Зміна запису за номером договору. Порожній Enter лишає поле як було,
+// номер договору не редагується
+ static void ChangeStudent(string[] contracts, string[] surnames, string[] languages,
+     int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
+     double[] scores, int count)
+ {
+     if (count == 0)
+     {
+         Console.WriteLine("Сховище порожнє.");
+         return;
+     }
+     int id = ReadInt("Номер договору (число, наприклад 1 для Д-001): ", 1, int.MaxValue);
+     int index = FindIndexByContract(contracts, count, MakeContract(id));
+     if (index == -1)
+     {
+         Console.WriteLine($"Договору {MakeContract(id)} немає.");
+         return;
+     }
+
+     Console.WriteLine($"Зміна запису {contracts[index]}. Порожній Enter лишає поле як було.");
+     if (ReadOptionalText($"Прізвище [{surnames[index]}]: ", 2, out string surname))
+     {
+         surnames[index] = surname;
+     }
+     if (ReadOptionalText($"Мова [{languages[index]}]: ", 2, out string language))
+     {
+         languages[index] = language;
+     }
+     if (ReadOptionalInt($"Код рівня (1-6) [{levelIds[index]}]: ", 1, 6, out int levelId))
+     {
+         levelIds[index] = levelId;
+     }
+     if (ReadOptionalText($"Група [{groups[index]}]: ", 1, out string group))
+     {
+         groups[index] = group.ToUpper();
+     }
+     if (ReadOptionalDate($"Дата початку [{startDates[index]:dd.MM.yyyy}]: ", out DateTime start))
+     {
+         startDates[index] = start;
+     }
+     if (ReadOptionalInt($"Оплачено місяців (0-24) [{paidMonths[index]}]: ", 0, 24, out int months))
+     {
+         paidMonths[index] = months;
+     }
+     if (ReadOptionalDouble($"Поточний бал (0-100) [{scores[index]:F1}]: ", 0, 100, out double score))
+     {
+         scores[index] = score;
+     }
+     Console.WriteLine("Запис змінено.");
+ }
+ static bool ReadOptionalInt(string prompt, int min, int max, out int value)
+{
+    while (true)
+    {
+        Console.Write(prompt);
+        string text = Console.ReadLine();
+        if (text == null || text.Trim().Length == 0)
+        {
+            value = 0;
+            return false;
+        }
+        if (!int.TryParse(text.Trim(), out int number))
+        {
+            Console.WriteLine("Помилка: введіть ціле число.");
+            continue;
+        }
+        if (number < min || number > max)
+        {
+            Console.WriteLine($"Помилка: число має бути від {min} до {max}.");
+            continue;
+        }
+        value = number;
+        return true;
+    }
+}
+
+static bool ReadOptionalDouble(string prompt, double min, double max, out double value)
+{
+    while (true)
+    {
+        Console.Write(prompt);
+        string text = Console.ReadLine();
+        if (text == null || text.Trim().Length == 0)
+        {
+            value = 0;
+            return false;
+        }
+        // кома й крапка обидві приймаються
+        if (!double.TryParse(text.Trim().Replace(',', '.'), NumberStyles.Float,
+                CultureInfo.InvariantCulture, out double number))
+        {
+            Console.WriteLine("Помилка: введіть число.");
+            continue;
+        }
+        if (number < min || number > max)
+        {
+            Console.WriteLine($"Помилка: число має бути від {min} до {max}.");
+            continue;
+        }
+        value = number;
+        return true;
+    }
+}
+
+static bool ReadOptionalDate(string prompt, out DateTime value)
+ {
+    while (true)
+    {
+        Console.Write(prompt);
+        string text = Console.ReadLine();
+        if (text == null || text.Trim().Length == 0)
+        {
+            value = DateTime.MinValue;
+            return false;
+        }
+        if (!DateTime.TryParseExact(text.Trim(), "dd.MM.yyyy", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out DateTime date))
+        {
+            Console.WriteLine("Помилка: дата має бути у форматі дд.мм.рррр, наприклад 01.09.2026.");
+            continue;
+        }
+        if (date > DateTime.Today)
+        {
+            Console.WriteLine("Помилка: дата початку не може бути в майбутньому.");
+            continue;
+        }
+        value = date;
+        return true;
+    }
+ }
+
+
 }
