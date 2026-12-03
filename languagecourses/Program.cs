@@ -70,7 +70,7 @@ internal class Program
                     Pause();
                     break;
                 case "11":
-                    ShowSummary(contracts, surnames, scores, count);
+                    ShowSummary(contracts, surnames, groups, scores, count);
                     Pause();
                     break;
                 case "0":
@@ -666,60 +666,95 @@ static bool ReadOptionalDate(string prompt, out DateTime value)
      Console.WriteLine($"Договір {contract} видалено. Лишилося записів: {count}.");
  }
  
- // Усі підсумки за один прохід, кожна величина віддається через out.
-// Порожнє сховище: усе 0, індекси -1 (метод викликають, лише якщо count > 0)
- static void Summary(double[] scores, int count,
-     out int total, out double average,
-     out double max, out int maxIndex, out double min, out int minIndex)
- {
-     total = count;
-     average = 0;
-     max = 0;
-     maxIndex = -1;
-     min = 0;
-     minIndex = -1;
-     if (count == 0)
-     {
-         return;
-     }
+// Усі підсумки за один прохід. Скалярні величини віддаються через out,
+// а суми по групах накопичуються в масивах groupNames/groupSums/groupCounts
+static void Summary(double[] scores, string[] groups, int count,
+    out int total, out double average,
+    out double max, out int maxIndex, out double min, out int minIndex,
+    string[] groupNames, double[] groupSums, int[] groupCounts, out int groupTotal)
+{
+    total = count;
+    average = 0;
+    max = 0;
+    maxIndex = -1;
+    min = 0;
+    minIndex = -1;
+    groupTotal = 0;
+    if (count == 0)
+    {
+        return;
+    }
 
-     double sum = 0; // накопичувач оголошено до циклу
-     // максимум і мінімум починаємо з першого елемента, а не з нуля
-     max = scores[0];
-     maxIndex = 0;
-     min = scores[0];
-     minIndex = 0;
-     for (int i = 0; i < count; i++)
-     {
-         sum += scores[i];
-         if (scores[i] > max)
-         {
-             max = scores[i];
-             maxIndex = i;
-         }
-         if (scores[i] < min)
-         {
-             min = scores[i];
-             minIndex = i;
-         }
-     }
-     average = sum / count; // count > 0, ділення на нуль неможливе
- }
+    double sum = 0;
+    max = scores[0];
+    maxIndex = 0;
+    min = scores[0];
+    minIndex = 0;
+    for (int i = 0; i < count; i++)
+    {
+        sum += scores[i];
+        if (scores[i] > max)
+        {
+            max = scores[i];
+            maxIndex = i;
+        }
+        if (scores[i] < min)
+        {
+            min = scores[i];
+            minIndex = i;
+        }
 
-// Викликає Summary й виводить результати
- static void ShowSummary(string[] contracts, string[] surnames, double[] scores, int count)
- {
-     if (count == 0)
-     {
-         Console.WriteLine("Сховище порожнє, підсумків немає.");
-         return;
-     }
-     Summary(scores, count, out int total, out double average,
-         out double max, out int maxIndex, out double min, out int minIndex);
-     Console.WriteLine($"Записів: {total}");
-     Console.WriteLine($"Середній бал: {average:F2}");
-     Console.WriteLine($"Найбільший бал: {max:F1} ({contracts[maxIndex]}, {surnames[maxIndex]})");
-     Console.WriteLine($"Найменший бал: {min:F1} ({contracts[minIndex]}, {surnames[minIndex]})");
- }
+        // шукаємо групу цього запису серед уже знайдених
+        int g = -1;
+        for (int j = 0; j < groupTotal; j++)
+        {
+            if (groupNames[j] == groups[i])
+            {
+                g = j;
+                break;
+            }
+        }
+        if (g == -1) // нова група
+        {
+            g = groupTotal;
+            groupNames[g] = groups[i];
+            groupSums[g] = 0;
+            groupCounts[g] = 0;
+            groupTotal++;
+        }
+        groupSums[g] += scores[i];
+        groupCounts[g]++;
+    }
+    average = sum / count;
+}
+
+static void ShowSummary(string[] contracts, string[] surnames, string[] groups,
+    double[] scores, int count)
+{
+    if (count == 0)
+    {
+        Console.WriteLine("Сховище порожнє, підсумків немає.");
+        return;
+    }
+    // робочі масиви для підсумків по групах
+    string[] groupNames = new string[groups.Length];
+    double[] groupSums = new double[groups.Length];
+    int[] groupCounts = new int[groups.Length];
+
+    Summary(scores, groups, count, out int total, out double average,
+        out double max, out int maxIndex, out double min, out int minIndex,
+        groupNames, groupSums, groupCounts, out int groupTotal);
+
+    Console.WriteLine($"Записів: {total}");
+    Console.WriteLine($"Середній бал: {average:F2}");
+    Console.WriteLine($"Найбільший бал: {max:F1} ({contracts[maxIndex]}, {surnames[maxIndex]})");
+    Console.WriteLine($"Найменший бал: {min:F1} ({contracts[minIndex]}, {surnames[minIndex]})");
+
+    Console.WriteLine("\nСередній бал по групах:");
+    for (int k = 0; k < groupTotal; k++)
+    {
+        Console.WriteLine($"  {groupNames[k],-8}{groupSums[k] / groupCounts[k],8:F2}  (слухачів: {groupCounts[k]})");
+    }
+}
  
 }
