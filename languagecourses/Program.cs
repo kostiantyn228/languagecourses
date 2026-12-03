@@ -69,6 +69,10 @@ internal class Program
                         startDates, paidMonths, scores, ref count, ref nextId);
                     Pause();
                     break;
+                case "11":
+                    ShowSummary(contracts, surnames, scores, count);
+                    Pause();
+                    break;
                 case "0":
                     running = false;
                     Console.WriteLine("До побачення.");
@@ -94,6 +98,7 @@ internal class Program
         Console.WriteLine("8 - завантажити з файлу");
         Console.WriteLine("9 - експорт у CSV");
         Console.WriteLine("10 - заповнити тестовими даними");
+        Console.WriteLine("11 - підсумки");
         Console.WriteLine("0 - вихід");
         Console.Write("Ваш вибір: ");
     }
@@ -659,6 +664,62 @@ static bool ReadOptionalDate(string prompt, out DateTime value)
      count--; // лічильник зменшуємо вже після зсуву
 
      Console.WriteLine($"Договір {contract} видалено. Лишилося записів: {count}.");
+ }
+ 
+ // Усі підсумки за один прохід, кожна величина віддається через out.
+// Порожнє сховище: усе 0, індекси -1 (метод викликають, лише якщо count > 0)
+ static void Summary(double[] scores, int count,
+     out int total, out double average,
+     out double max, out int maxIndex, out double min, out int minIndex)
+ {
+     total = count;
+     average = 0;
+     max = 0;
+     maxIndex = -1;
+     min = 0;
+     minIndex = -1;
+     if (count == 0)
+     {
+         return;
+     }
+
+     double sum = 0; // накопичувач оголошено до циклу
+     // максимум і мінімум починаємо з першого елемента, а не з нуля
+     max = scores[0];
+     maxIndex = 0;
+     min = scores[0];
+     minIndex = 0;
+     for (int i = 0; i < count; i++)
+     {
+         sum += scores[i];
+         if (scores[i] > max)
+         {
+             max = scores[i];
+             maxIndex = i;
+         }
+         if (scores[i] < min)
+         {
+             min = scores[i];
+             minIndex = i;
+         }
+     }
+     average = sum / count; // count > 0, ділення на нуль неможливе
+ }
+
+// Викликає Summary й виводить результати
+ static void ShowSummary(string[] contracts, string[] surnames, double[] scores, int count)
+ {
+     if (count == 0)
+     {
+         Console.WriteLine("Сховище порожнє, підсумків немає.");
+         return;
+     }
+     Summary(scores, count, out int total, out double average,
+         out double max, out int maxIndex, out double min, out int minIndex);
+     Console.WriteLine($"Записів: {total}");
+     Console.WriteLine($"Середній бал: {average:F2}");
+     Console.WriteLine($"Найбільший бал: {max:F1} ({contracts[maxIndex]}, {surnames[maxIndex]})");
+     Console.WriteLine($"Найменший бал: {min:F1} ({contracts[minIndex]}, {surnames[minIndex]})");
  }
  
 }
