@@ -815,18 +815,57 @@ static void PrintLevels(int[] lvlIds, string[] lvlNames, bool[] lvlActive, int l
 // Пункт 12: довідник рівнів
 static void LevelsMenu(int[] lvlIds, string[] lvlNames, bool[] lvlActive,
     ref int lvlCount, ref int nextLvlId)
-{
+ {
     Console.WriteLine("Довідник рівнів:");
     Console.WriteLine("1 - переглянути");
     Console.WriteLine("2 - додати рівень");
-    int mode = ReadInt("Дія (1-2): ", 1, 2);
+    Console.WriteLine("3 - вимкнути або увімкнути рівень");
+    int mode = ReadInt("Дія (1-3): ", 1, 3);
     if (mode == 1)
     {
         PrintLevels(lvlIds, lvlNames, lvlActive, lvlCount);
     }
-    else
+    else if (mode == 2)
     {
         AddLevel(lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId);
     }
-}
+    else
+    {
+        SwitchLevel(lvlIds, lvlNames, lvlActive, lvlCount);
+    }
+ }
+
+// Пошук позиції довідника за кодом: індекс або -1
+ static int LevelIndex(int[] lvlIds, int lvlCount, int id)
+ {
+     for (int i = 0; i < lvlCount; i++)
+     {
+         if (lvlIds[i] == id)
+         {
+             return i;
+         }
+     }
+     return -1;
+ }
+
+// Вимикає або вмикає позицію (не видаляє!), щоб старі записи не втратили назву
+ static void SwitchLevel(int[] lvlIds, string[] lvlNames, bool[] lvlActive, int lvlCount)
+ {
+     if (lvlCount == 0)
+     {
+         Console.WriteLine("Довідник порожній.");
+         return;
+     }
+     PrintLevels(lvlIds, lvlNames, lvlActive, lvlCount);
+     int id = ReadInt("\nКод рівня: ", 1, int.MaxValue);
+     int index = LevelIndex(lvlIds, lvlCount, id);
+     if (index == -1)
+     {
+         Console.WriteLine($"Рівня з кодом {id} немає.");
+         return;
+     }
+     lvlActive[index] = !lvlActive[index];
+     string state = lvlActive[index] ? "увімкнено" : "вимкнено";
+     Console.WriteLine($"Рівень «{lvlNames[index]}» {state}.");
+ }
 }
