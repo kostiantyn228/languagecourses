@@ -22,6 +22,14 @@ internal class Program
         double[] scores = new double[Capacity];      // поточний бал
         int count = 0;
         int nextId = 1;
+        
+        // довідник рівнів: другий набір паралельних масивів
+        const int LvlCapacity = 20;
+        int[] lvlIds = new int[LvlCapacity];         // код рівня
+        string[] lvlNames = new string[LvlCapacity]; // назва рівня
+        bool[] lvlActive = new bool[LvlCapacity];    // чи активний
+        int lvlCount = 0;
+        int nextLvlId = 1;
 
         bool running = true;
         while (running)
@@ -73,6 +81,10 @@ internal class Program
                     ShowSummary(contracts, surnames, groups, scores, count);
                     Pause();
                     break;
+                case "12":
+                    LevelsMenu(lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId);
+                    Pause();
+                    break;
                 case "0":
                     running = false;
                     Console.WriteLine("До побачення.");
@@ -99,6 +111,7 @@ internal class Program
         Console.WriteLine("9 - експорт у CSV");
         Console.WriteLine("10 - заповнити тестовими даними");
         Console.WriteLine("11 - підсумки");
+        Console.WriteLine("12 - довідник рівнів");
         Console.WriteLine("0 - вихід");
         Console.Write("Ваш вибір: ");
     }
@@ -756,5 +769,64 @@ static void ShowSummary(string[] contracts, string[] surnames, string[] groups,
         Console.WriteLine($"  {groupNames[k],-8}{groupSums[k] / groupCounts[k],8:F2}  (слухачів: {groupCounts[k]})");
     }
 }
- 
+// Додає рівень у довідник: назва унікальна (без урахування регістру)
+static void AddLevel(int[] lvlIds, string[] lvlNames, bool[] lvlActive,
+    ref int lvlCount, ref int nextLvlId)
+{
+    if (lvlCount == lvlIds.Length)
+    {
+        Console.WriteLine("Довідник заповнений.");
+        return;
+    }
+    string name = ReadText("Назва рівня (наприклад, A1): ", 2);
+    for (int i = 0; i < lvlCount; i++)
+    {
+        if (lvlNames[i].ToLower() == name.ToLower())
+        {
+            Console.WriteLine("Такий рівень уже є.");
+            return;
+        }
+    }
+    lvlIds[lvlCount] = nextLvlId;
+    lvlNames[lvlCount] = name;
+    lvlActive[lvlCount] = true;
+    lvlCount++;
+    nextLvlId++;
+    Console.WriteLine($"Додано рівень «{name}», код {lvlIds[lvlCount - 1]}.");
+}
+
+// Виводить усі позиції довідника з позначкою активності
+static void PrintLevels(int[] lvlIds, string[] lvlNames, bool[] lvlActive, int lvlCount)
+{
+    if (lvlCount == 0)
+    {
+        Console.WriteLine("Довідник порожній.");
+        return;
+    }
+    Console.WriteLine($"{"Код",4}  {"Назва",-16}{"Стан",-10}");
+    for (int i = 0; i < lvlCount; i++)
+    {
+        string state = lvlActive[i] ? "активний" : "вимкнений";
+        Console.WriteLine($"{lvlIds[i],4}  {lvlNames[i],-16}{state,-10}");
+    }
+    Console.WriteLine($"\nПозицій: {lvlCount}.");
+}
+
+// Пункт 12: довідник рівнів
+static void LevelsMenu(int[] lvlIds, string[] lvlNames, bool[] lvlActive,
+    ref int lvlCount, ref int nextLvlId)
+{
+    Console.WriteLine("Довідник рівнів:");
+    Console.WriteLine("1 - переглянути");
+    Console.WriteLine("2 - додати рівень");
+    int mode = ReadInt("Дія (1-2): ", 1, 2);
+    if (mode == 1)
+    {
+        PrintLevels(lvlIds, lvlNames, lvlActive, lvlCount);
+    }
+    else
+    {
+        AddLevel(lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId);
+    }
+}
 }
