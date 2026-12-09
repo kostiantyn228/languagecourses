@@ -59,7 +59,8 @@ internal class Program
                     break;
                 case "4":
                     ChangeStudent(contracts, surnames, languages, levelIds, groups,
-                        startDates, paidMonths, scores, count);
+                        startDates, paidMonths, scores, lvlIds, lvlNames, lvlActive, lvlCount,
+                        count);
                     Pause();
                     break;
                 case "5":DeleteStudent(contracts, surnames, languages, levelIds, groups,
@@ -518,7 +519,7 @@ static void SearchBySurname(string[] contracts, string[] surnames, string[] lang
 // номер договору не редагується
  static void ChangeStudent(string[] contracts, string[] surnames, string[] languages,
      int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
-     double[] scores, int count)
+     double[] scores, int[] lvlIds, string[] lvlNames, bool[] lvlActive, int lvlCount,  int count)    
  {
      if (count == 0)
      {
@@ -542,7 +543,7 @@ static void SearchBySurname(string[] contracts, string[] surnames, string[] lang
      {
          languages[index] = language;
      }
-     if (ReadOptionalInt($"Код рівня (1-6) [{levelIds[index]}]: ", 1, 6, out int levelId))
+     if (ReadOptionalLevel(lvlIds, lvlNames, lvlActive, lvlCount, levelIds[index], out int levelId))
      {
          levelIds[index] = levelId;
      }
@@ -948,4 +949,27 @@ static void LevelsMenu(int[] lvlIds, string[] lvlNames, bool[] lvlActive,
      Console.WriteLine($"Довідник заповнено: {names.Length} рівнів.");
  }
  
+ // Зміна рівня: показує перелік, порожній Enter лишає як було, код має бути активним
+ static bool ReadOptionalLevel(int[] lvlIds, string[] lvlNames, bool[] lvlActive,
+     int lvlCount, int current, out int levelId)
+ {
+     PrintLevelChoices(lvlIds, lvlNames, lvlActive, lvlCount);
+     string currentName = LevelName(lvlIds, lvlNames, lvlCount, current);
+     while (true)
+     {
+         if (!ReadOptionalInt($"Код рівня [{currentName}]: ", 1, int.MaxValue, out int code))
+         {
+             levelId = current;
+             return false;
+         }
+         int index = LevelIndex(lvlIds, lvlCount, code);
+         if (index == -1 || !lvlActive[index])
+         {
+             Console.WriteLine("Помилка: такого активного рівня немає.");
+             continue;
+         }
+         levelId = code;
+         return true;
+     }
+ }
 }
