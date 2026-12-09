@@ -48,7 +48,8 @@ internal class Program
                     break;
                 case "2":
                     AddStudent(contracts, surnames, languages, levelIds, groups,
-                        startDates, paidMonths, scores, ref count, ref nextId);
+                        startDates, paidMonths, scores, lvlIds, lvlNames, lvlActive, lvlCount,
+                        ref count, ref nextId);
                     Pause();
                     break;
                 case "3":
@@ -73,6 +74,7 @@ internal class Program
                     Pause();
                     break;
                 case "10":
+                    FillSampleLevels(lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId);
                     FillSampleData(contracts, surnames, languages, levelIds, groups,
                         startDates, paidMonths, scores, ref count, ref nextId);
                     Pause();
@@ -230,9 +232,10 @@ static DateTime ReadDate(string prompt)
 
 // Додає слухача: спершу збирає всі поля в локальні змінні, потім пише у масиви.
 // count і nextId передаються через ref, бо метод їх змінює
-static void AddStudent(string[] contracts, string[] surnames, string[] languages,
-    int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
-    double[] scores, ref int count, ref int nextId)
+    static void AddStudent(string[] contracts, string[] surnames, string[] languages,
+        int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
+        double[] scores, int[] lvlIds, string[] lvlNames, bool[] lvlActive, int lvlCount,
+        ref int count, ref int nextId)
 {
     // contracts.Length - це і є Capacity
     if (count == contracts.Length)
@@ -240,10 +243,15 @@ static void AddStudent(string[] contracts, string[] surnames, string[] languages
         Console.WriteLine("Сховище заповнене, видаліть щось зайве.");
         return;
     }
+    if (CountActive(lvlActive, lvlCount) == 0)
+    {
+        Console.WriteLine("У довіднику немає активних рівнів. Спершу додайте їх (пункт 12).");
+        return;
+    }
 
     string surname = ReadText("Прізвище: ", 2);
     string language = ReadText("Мова: ", 2);
-    int levelId = ReadInt("Код рівня (1-6): ", 1, 6);
+    int levelId = ChooseLevel(lvlIds, lvlNames, lvlActive, lvlCount);
     string group = ReadText("Група: ", 1).ToUpper(); // щоб «en-1» і «EN-1» були однією групою
     DateTime start = ReadDate("Дата початку (дд.мм.рррр): ");
     int months = ReadInt("Оплачено місяців (0-24): ", 0, 24);
@@ -868,4 +876,75 @@ static void LevelsMenu(int[] lvlIds, string[] lvlNames, bool[] lvlActive,
      string state = lvlActive[index] ? "увімкнено" : "вимкнено";
      Console.WriteLine($"Рівень «{lvlNames[index]}» {state}.");
  }
+ 
+ // Назва за кодом. Невідомий код -> «(невідома)», а не падіння
+ static string LevelName(int[] lvlIds, string[] lvlNames, int lvlCount, int id)
+ {
+     int index = LevelIndex(lvlIds, lvlCount, id);
+     return index == -1 ? "(невідома)" : lvlNames[index];
+ }
+
+// Скільки в довіднику активних позицій
+ static int CountActive(bool[] lvlActive, int lvlCount)
+ {
+     int n = 0;
+     for (int i = 0; i < lvlCount; i++)
+     {
+         if (lvlActive[i])
+         {
+             n++;
+         }
+     }
+     return n;
+ }
+
+// Перелік активних рівнів для вибору
+ static void PrintLevelChoices(int[] lvlIds, string[] lvlNames, bool[] lvlActive, int lvlCount)
+ {
+     Console.WriteLine("Доступні рівні:");
+     for (int i = 0; i < lvlCount; i++)
+     {
+         if (lvlActive[i])
+         {
+             Console.WriteLine($"  {lvlIds[i]} - {lvlNames[i]}");
+         }
+     }
+ }
+
+// Вибір рівня за кодом: код має існувати й бути активним
+ static int ChooseLevel(int[] lvlIds, string[] lvlNames, bool[] lvlActive, int lvlCount)
+ {
+     PrintLevelChoices(lvlIds, lvlNames, lvlActive, lvlCount);
+     while (true)
+     {
+         int code = ReadInt("Код рівня: ", 1, int.MaxValue);
+         int index = LevelIndex(lvlIds, lvlCount, code);
+         if (index != -1 && lvlActive[index])
+         {
+             return code;
+         }
+         Console.WriteLine("Помилка: такого активного рівня немає.");
+     }
+ }
+
+// Заповнює довідник шістьма рівнями, якщо він порожній
+ static void FillSampleLevels(int[] lvlIds, string[] lvlNames, bool[] lvlActive,
+     ref int lvlCount, ref int nextLvlId)
+ {
+     if (lvlCount > 0)
+     {
+         return;
+     }
+     string[] names = { "A1", "A2", "B1", "B2", "C1", "C2" };
+     for (int i = 0; i < names.Length; i++)
+     {
+         lvlIds[lvlCount] = nextLvlId;
+         lvlNames[lvlCount] = names[i];
+         lvlActive[lvlCount] = true;
+         lvlCount++;
+         nextLvlId++;
+     }
+     Console.WriteLine($"Довідник заповнено: {names.Length} рівнів.");
+ }
+ 
 }
