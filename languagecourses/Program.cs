@@ -68,6 +68,9 @@ internal class Program
                     Pause();
                     break;
                 case "6":
+                    ShowPivot(levelIds, startDates, paidMonths, count, lvlIds, lvlNames, lvlCount);
+                    Pause();
+                    break;
                 case "7":
                 case "8":
                 case "9":
@@ -972,4 +975,89 @@ static void LevelsMenu(int[] lvlIds, string[] lvlNames, bool[] lvlActive,
          return true;
      }
  }
+ 
+ // Будує сітку: рядки - позиції довідника, стовпці - місяці початку (0..11).
+// mode 1 - кількість слухачів, mode 2 - сума оплачених місяців. Нічого не виводить
+static int[,] BuildGrid(int[] levelIds, DateTime[] startDates, int[] paidMonths, int count,
+    int[] lvlIds, int lvlCount, int mode)
+{
+    int[,] grid = new int[lvlCount, 12];
+    for (int k = 0; k < count; k++)
+    {
+        int row = LevelIndex(lvlIds, lvlCount, levelIds[k]);
+        int col = startDates[k].Month - 1; // місяць 1..12 -> індекс 0..11
+        if (row >= 0)
+        {
+            grid[row, col] += (mode == 1 ? 1 : paidMonths[k]);
+        }
+    }
+    return grid;
+}
+
+// Виводить сітку з підсумками по краях і перевіркою
+static void PrintPivot(int[,] grid, string[] lvlNames, string title)
+{
+    string[] months = { "Січ", "Лют", "Бер", "Кві", "Тра", "Чер",
+                        "Лип", "Сер", "Вер", "Жов", "Лис", "Гру" };
+    int rows = grid.GetLength(0);
+    int cols = grid.GetLength(1);
+
+    Console.WriteLine(title);
+    Console.Write($"{"Рівень",-10}");
+    for (int j = 0; j < cols; j++)
+    {
+        Console.Write($"{months[j],5}");
+    }
+    Console.WriteLine($"{"Разом",7}");
+    Console.WriteLine(new string('-', 10 + cols * 5 + 7));
+
+    int[] colTotals = new int[cols]; // підсумки стовпців накопичуються через усю таблицю
+    int grandTotal = 0;
+    for (int i = 0; i < rows; i++)
+    {
+        int rowTotal = 0; // для кожного рядка свій
+        Console.Write($"{lvlNames[i],-10}");
+        for (int j = 0; j < cols; j++)
+        {
+            Console.Write($"{grid[i, j],5}");
+            rowTotal += grid[i, j];
+            colTotals[j] += grid[i, j];
+        }
+        Console.WriteLine($"{rowTotal,7}");
+        grandTotal += rowTotal;
+    }
+
+    Console.WriteLine(new string('-', 10 + cols * 5 + 7));
+    Console.Write($"{"Разом",-10}");
+    int sumOfColTotals = 0;
+    for (int j = 0; j < cols; j++)
+    {
+        Console.Write($"{colTotals[j],5}");
+        sumOfColTotals += colTotals[j];
+    }
+    Console.WriteLine($"{grandTotal,7}");
+
+    // перевірка: сума підсумків рядків має дорівнювати сумі підсумків стовпців
+    string verdict = grandTotal == sumOfColTotals ? "збігаються" : "НЕ збігаються!";
+    Console.WriteLine($"\nПеревірка: сума підсумків рядків = {grandTotal}, " +
+                      $"сума підсумків стовпців = {sumOfColTotals}: {verdict}");
+}
+
+// Пункт 6: зведена таблиця
+static void ShowPivot(int[] levelIds, DateTime[] startDates, int[] paidMonths, int count,
+    int[] lvlIds, string[] lvlNames, int lvlCount)
+{
+    if (lvlCount == 0)
+    {
+        Console.WriteLine("Довідник порожній, зведену таблицю будувати нема з чого.");
+        return;
+    }
+    if (count == 0)
+    {
+        Console.WriteLine("Записів поки немає, таблиця була б порожньою.");
+        return;
+    }
+    int[,] grid = BuildGrid(levelIds, startDates, paidMonths, count, lvlIds, lvlCount, 1);
+    PrintPivot(grid, lvlNames, "Кількість слухачів за рівнем і місяцем початку");
+}
 }
