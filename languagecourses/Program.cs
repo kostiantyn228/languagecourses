@@ -1043,7 +1043,7 @@ static void PrintPivot(int[,] grid, string[] lvlNames, string title)
                       $"сума підсумків стовпців = {sumOfColTotals}: {verdict}");
 }
 
-// Пункт 6: зведена таблиця
+// Пункт 6: зведена таблиця, режим обирає користувач. BuildGrid один для обох режимів
 static void ShowPivot(int[] levelIds, DateTime[] startDates, int[] paidMonths, int count,
     int[] lvlIds, string[] lvlNames, int lvlCount)
 {
@@ -1057,7 +1057,15 @@ static void ShowPivot(int[] levelIds, DateTime[] startDates, int[] paidMonths, i
         Console.WriteLine("Записів поки немає, таблиця була б порожньою.");
         return;
     }
-    int[,] grid = BuildGrid(levelIds, startDates, paidMonths, count, lvlIds, lvlCount, 1);
-    PrintPivot(grid, lvlNames, "Кількість слухачів за рівнем і місяцем початку");
+    Console.WriteLine("Зведена таблиця:");
+    Console.WriteLine("1 - кількість слухачів");
+    Console.WriteLine("2 - сума оплачених місяців");
+    int mode = ReadInt("Режим (1-2): ", 1, 2);
+
+    int[,] grid = BuildGrid(levelIds, startDates, paidMonths, count, lvlIds, lvlCount, mode);
+    string title = mode == 1 ? "Кількість слухачів за рівнем і місяцем початку"
+        : "Сума оплачених місяців за рівнем і місяцем початку";
+    Console.WriteLine();
+    PrintPivot(grid, lvlNames, title);
 }
 }
