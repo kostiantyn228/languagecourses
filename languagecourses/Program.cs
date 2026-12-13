@@ -202,7 +202,7 @@ internal class Program
         string text = Console.ReadLine();
         if (text != null)
         {
-            text = text.Trim();
+            text = Normalize(text);
             if (text.Length >= minLength)
             {
                 return text;
@@ -508,7 +508,7 @@ static void SearchBySurname(string[] contracts, string[] surnames, string[] lang
              value = "";
              return false;
          }
-         text = text.Trim();
+         text = Normalize(text);
          if (text.Length >= minLength)
          {
              value = text;
@@ -980,7 +980,7 @@ static void LevelsMenu(int[] lvlIds, string[] lvlNames, bool[] lvlActive,
 // mode 1 - кількість слухачів, mode 2 - сума оплачених місяців. Нічого не виводить
 static int[,] BuildGrid(int[] levelIds, DateTime[] startDates, int[] paidMonths, int count,
     int[] lvlIds, int lvlCount, int mode)
-{
+ {
     int[,] grid = new int[lvlCount, 12];
     for (int k = 0; k < count; k++)
     {
@@ -992,11 +992,11 @@ static int[,] BuildGrid(int[] levelIds, DateTime[] startDates, int[] paidMonths,
         }
     }
     return grid;
-}
+ }
 
 // Виводить сітку з підсумками по краях і перевіркою
 static void PrintPivot(int[,] grid, string[] lvlNames, string title)
-{
+ {
     string[] months = { "Січ", "Лют", "Бер", "Кві", "Тра", "Чер",
                         "Лип", "Сер", "Вер", "Жов", "Лис", "Гру" };
     int rows = grid.GetLength(0);
@@ -1041,12 +1041,12 @@ static void PrintPivot(int[,] grid, string[] lvlNames, string title)
     string verdict = grandTotal == sumOfColTotals ? "збігаються" : "НЕ збігаються!";
     Console.WriteLine($"\nПеревірка: сума підсумків рядків = {grandTotal}, " +
                       $"сума підсумків стовпців = {sumOfColTotals}: {verdict}");
-}
+ }
 
 // Пункт 6: зведена таблиця, режим обирає користувач. BuildGrid один для обох режимів
 static void ShowPivot(int[] levelIds, DateTime[] startDates, int[] paidMonths, int count,
     int[] lvlIds, string[] lvlNames, int lvlCount)
-{
+ {
     if (lvlCount == 0)
     {
         Console.WriteLine("Довідник порожній, зведену таблицю будувати нема з чого.");
@@ -1067,5 +1067,20 @@ static void ShowPivot(int[] levelIds, DateTime[] startDates, int[] paidMonths, i
         : "Сума оплачених місяців за рівнем і місяцем початку";
     Console.WriteLine();
     PrintPivot(grid, lvlNames, title);
-}
+ }
+// Нормалізація. Обрізає краї й стискає подвійні пробіли всередині
+ static string Normalize(string input)
+ {
+     if (input == null)
+     {
+         return "";
+     }
+     string result = input.Trim();
+     while (result.Contains("  "))
+     {
+         result = result.Replace("  ", " ");
+     }
+     return result;
+ }  
+
 }
