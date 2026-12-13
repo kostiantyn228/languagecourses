@@ -393,7 +393,7 @@ static void SearchBySurname(string[] contracts, string[] surnames, string[] lang
     int found = 0;
     for (int i = 0; i < count; i++)
     {
-        if (surnames[i].Contains(query))
+        if (surnames[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
         {
             if (found == 0)
             {
