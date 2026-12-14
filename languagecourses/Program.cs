@@ -194,23 +194,20 @@ internal class Program
         }
     }
     
-    static string ReadText(string prompt, int minLength)
- {
-    while (true)
+    static string ReadText(string prompt, int minLength, int maxLength, int kind)
     {
-        Console.Write(prompt);
-        string text = Console.ReadLine();
-        if (text != null)
+        while (true)
         {
-            text = Normalize(text);
-            if (text.Length >= minLength)
+            Console.Write(prompt);
+            string value = Normalize(Console.ReadLine());
+            string error = CheckText(value, minLength, maxLength, kind);
+            if (error == "")
             {
-                return text;
+                return value;
             }
+            Console.WriteLine(error);
         }
-        Console.WriteLine($"Помилка: введіть не менше {minLength} симв.");
     }
- }
 
 // Читає дату у форматі дд.мм.рррр: існуючу й не з майбутнього
 static DateTime ReadDate(string prompt)
@@ -253,10 +250,10 @@ static DateTime ReadDate(string prompt)
         return;
     }
 
-    string surname = ReadText("Прізвище: ", 2);
-    string language = ReadText("Мова: ", 2);
+    string surname = ReadText("Прізвище: ", 2, 40, 1);
+    string language = ReadText("Мова: ", 2, 20, 1);
     int levelId = ChooseLevel(lvlIds, lvlNames, lvlActive, lvlCount);
-    string group = ReadText("Група: ", 1).ToUpper(); // щоб «en-1» і «EN-1» були однією групою
+    string group = ReadText("Група: ", 1, 10, 2).ToUpper(); // щоб «en-1» і «EN-1» були однією групою
     DateTime start = ReadDate("Дата початку (дд.мм.рррр): ");
     int months = ReadInt("Оплачено місяців (0-24): ", 0, 24);
     double score = ReadDouble("Поточний бал (0-100): ", 0, 100);
@@ -390,7 +387,7 @@ static void SearchBySurname(string[] contracts, string[] surnames, string[] lang
         Console.WriteLine("Сховище порожнє.");
         return;
     }
-    string query = ReadText("Частина прізвища: ", 1);
+    string query = ReadText("Частина прізвища: ", 1, 40, 0);
     int found = 0;
     for (int i = 0; i < count; i++)
     {
@@ -498,7 +495,8 @@ static void SearchBySurname(string[] contracts, string[] surnames, string[] lang
  }
 
 // Читає рядок для зміни: порожній Enter -> false (поле лишається як було)
- static bool ReadOptionalText(string prompt, int minLength, out string value)
+ static bool ReadOptionalText(string prompt, int minLength, int maxLength, int kind,
+     out string value)
  {
      while (true)
      {
@@ -509,13 +507,14 @@ static void SearchBySurname(string[] contracts, string[] surnames, string[] lang
              value = "";
              return false;
          }
-         text = Normalize(text);
-         if (text.Length >= minLength)
+         string normalized = Normalize(text);
+         string error = CheckText(normalized, minLength, maxLength, kind);
+         if (error == "")
          {
-             value = text;
+             value = normalized;
              return true;
          }
-         Console.WriteLine($"Помилка: введіть не менше {minLength} симв.");
+         Console.WriteLine(error);
      }
  }
  
@@ -539,11 +538,11 @@ static void SearchBySurname(string[] contracts, string[] surnames, string[] lang
      }
 
      Console.WriteLine($"Зміна запису {contracts[index]}. Порожній Enter лишає поле як було.");
-     if (ReadOptionalText($"Прізвище [{surnames[index]}]: ", 2, out string surname))
+     if (ReadOptionalText($"Прізвище [{surnames[index]}]: ", 2, 40, 1, out string surname))
      {
          surnames[index] = surname;
      }
-     if (ReadOptionalText($"Мова [{languages[index]}]: ", 2, out string language))
+     if (ReadOptionalText($"Мова [{languages[index]}]: ", 2, 20, 1, out string language))
      {
          languages[index] = language;
      }
@@ -551,7 +550,7 @@ static void SearchBySurname(string[] contracts, string[] surnames, string[] lang
      {
          levelIds[index] = levelId;
      }
-     if (ReadOptionalText($"Група [{groups[index]}]: ", 1, out string group))
+     if (ReadOptionalText($"Група [{groups[index]}]: ", 1, 10, 2, out string group))
      {
          groups[index] = group.ToUpper();
      }
@@ -792,7 +791,7 @@ static void AddLevel(int[] lvlIds, string[] lvlNames, bool[] lvlActive,
         Console.WriteLine("Довідник заповнений.");
         return;
     }
-    string name = ReadText("Назва рівня (наприклад, A1): ", 2);
+    string name = ReadText("Назва рівня (наприклад, A1): ", 2, 12, 2);
     for (int i = 0; i < lvlCount; i++)
     {
         if (lvlNames[i].ToLower() == name.ToLower())
@@ -1092,5 +1091,66 @@ static void ShowPivot(int[] levelIds, DateTime[] startDates, int[] paidMonths, i
          return value.PadRight(width);
      }
      return value.Substring(0, width - 1) + "…";
+ }
+ 
+ // Прізвище, мова: літери, пробіли, дефіси й апострофи; щонайменше дві літери
+ static bool LooksLikeName(string value)
+ {
+     int letters = 0;
+     for (int i = 0; i < value.Length; i++)
+     {
+         char c = value[i];
+         if (char.IsLetter(c))
+         {
+             letters++;
+         }
+         else if (c != ' ' && c != '-' && c != '\'' && c != '’' && c != 'ʼ')
+         {
+             return false;
+         }
+     }
+     return letters >= 2;
+ }
+
+// Група, назва рівня: літери, цифри й дефіс, без пробілів
+ static bool LooksLikeCode(string value)
+ {
+     int useful = 0;
+     for (int i = 0; i < value.Length; i++)
+     {
+         char c = value[i];
+         if (char.IsLetterOrDigit(c))
+         {
+             useful++;
+         }
+         else if (c != '-')
+         {
+             return false;
+         }
+     }
+     return useful >= 1;
+ }
+
+// Повертає текст помилки або порожній рядок, якщо значення прийнятне.
+// kind: 0 - будь-який текст, 1 - ім'я (літери, пробіли, дефіси, апострофи), 2 - код
+ static string CheckText(string value, int minLength, int maxLength, int kind)
+ {
+     if (value.Length < minLength)
+     {
+         return $"Помилка: введіть не менше {minLength} симв.";
+     }
+     if (value.Length > maxLength)
+     {
+         return $"Помилка: не більше {maxLength} символів.";
+     }
+     if (kind == 1 && !LooksLikeName(value))
+     {
+         return "Помилка: лише літери, пробіли, дефіси й апострофи (щонайменше дві літери).";
+     }
+     if (kind == 2 && !LooksLikeCode(value))
+     {
+         return "Помилка: лише літери, цифри й дефіс, без пробілів.";
+     }
+     return "";
  }
 }
