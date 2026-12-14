@@ -369,15 +369,20 @@ static void PrintHeader()
     Console.WriteLine(new string('-', 81));
  }
 
-// Один рядок таблиці: запис з індексом i, довгі значення обрізаються через Fit
-static void PrintRow(string[] contracts, string[] surnames, string[] languages,
-    string[] groups, DateTime[] startDates, int[] paidMonths,
-    double[] scores, int i, string levelName)
-{
-    Console.WriteLine($"{contracts[i],-9}{Fit(surnames[i], 15)} {Fit(languages[i], 12)} " +
-                      $"{Fit(levelName, 9)} {Fit(groups[i], 7)} {startDates[i],11:dd.MM.yyyy}" +
-                      $"{paidMonths[i],6}{scores[i],8:F1}");
-}
+// Один рядок таблиці: запис з індексом i, довгі значення обрізаються через Fit.
+ static void PrintRow(string[] contracts, string[] surnames, string[] languages,
+     string[] groups, DateTime[] startDates, int[] paidMonths,
+     double[] scores, int i, string levelName, string note = "")
+ {
+     string line = $"{contracts[i],-9}{Fit(surnames[i], 15)} {Fit(languages[i], 12)} " +
+                   $"{Fit(levelName, 9)} {Fit(groups[i], 7)} {startDates[i],11:dd.MM.yyyy}" +
+                   $"{paidMonths[i],6}{scores[i],8:F1}";
+     if (note.Length > 0)
+     {
+         line += "  <- збіг: " ;
+     }
+     Console.WriteLine(line);
+ }
 static void SearchBySurname(string[] contracts, string[] surnames, string[] languages,
     int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
     double[] scores, int[] lvlIds, string[] lvlNames, int lvlCount, int count)
@@ -454,26 +459,31 @@ static void SearchBySurname(string[] contracts, string[] surnames, string[] lang
  }
 
 // вибір способу пошуку
-    // вибір способу пошуку
-    static void SearchStudents(string[] contracts, string[] surnames, string[] languages,
-        int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
-        double[] scores, int[] lvlIds, string[] lvlNames, int lvlCount, int count)
-    {
-        Console.WriteLine("Пошук:");
-        Console.WriteLine("1 - за частиною прізвища");
-        Console.WriteLine("2 - за діапазоном балу");
-        int mode = ReadInt("Спосіб пошуку (1-2): ", 1, 2);
-        if (mode == 1)
-        {
-            SearchBySurname(contracts, surnames, languages, levelIds, groups,
-                startDates, paidMonths, scores, lvlIds, lvlNames, lvlCount, count);
-        }
-        else
-        {
-            SearchByScore(contracts, surnames, languages, levelIds, groups,
-                startDates, paidMonths, scores, lvlIds, lvlNames, lvlCount, count);
-        }
-    }
+ static void SearchStudents(string[] contracts, string[] surnames, string[] languages,
+     int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
+     double[] scores, int[] lvlIds, string[] lvlNames, int lvlCount, int count)
+ {
+     Console.WriteLine("Пошук:");
+     Console.WriteLine("1 - за частиною прізвища");
+     Console.WriteLine("2 - за діапазоном балу");
+     Console.WriteLine("3 - у всіх текстових полях");
+     int mode = ReadInt("Спосіб пошуку (1-3): ", 1, 3);
+     if (mode == 1)
+     {
+         SearchBySurname(contracts, surnames, languages, levelIds, groups,
+             startDates, paidMonths, scores, lvlIds, lvlNames, lvlCount, count);
+     }
+     else if (mode == 2)
+     {
+         SearchByScore(contracts, surnames, languages, levelIds, groups,
+             startDates, paidMonths, scores, lvlIds, lvlNames, lvlCount, count);
+     }
+     else
+     {
+         SearchEverywhere(contracts, surnames, languages, levelIds, groups,
+             startDates, paidMonths, scores, lvlIds, lvlNames, lvlCount, count);
+     }
+ }
  
  // Складає номер договору з числа: 1 -> «Д-001»
  static string MakeContract(int id)
@@ -1152,5 +1162,89 @@ static void ShowPivot(int[] levelIds, DateTime[] startDates, int[] paidMonths, i
          return "Помилка: лише літери, цифри й дефіс, без пробілів.";
      }
      return "";
+ }
+ 
+ // Чи збігається значення із запитом: mode 1 - будь-де, mode 2 - тільки з початку
+static bool Matches(string value, string query, int mode)
+{
+    if (mode == 1)
+    {
+        return value.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+    return value.StartsWith(query, StringComparison.OrdinalIgnoreCase);
+}
+
+// Додає назву поля до переліку збігів
+static string AddField(string fields, string name)
+{
+    return fields.Length == 0 ? name : fields + ", " + name;
+}
+
+// Перелік текстових полів запису, де знайшовся запит (порожній рядок - збігів немає)
+static string MatchedFields(string contract, string surname, string language,
+    string group, string levelName, string query, int mode)
+{
+    string fields = "";
+    if (Matches(contract, query, mode))
+    {
+        fields = AddField(fields, "договір");
+    }
+    if (Matches(surname, query, mode))
+    {
+        fields = AddField(fields, "прізвище");
+    }
+    if (Matches(language, query, mode))
+    {
+        fields = AddField(fields, "мова");
+    }
+    if (Matches(group, query, mode))
+    {
+        fields = AddField(fields, "група");
+    }
+    if (Matches(levelName, query, mode))
+    {
+        fields = AddField(fields, "рівень");
+    }
+    return fields;
+}
+
+// Пошук одного запиту в усіх текстових полях. Поруч із результатом
+// зазначено, у яких саме полях був збіг
+static void SearchEverywhere(string[] contracts, string[] surnames, string[] languages,
+    int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
+    double[] scores, int[] lvlIds, string[] lvlNames, int lvlCount, int count)
+ {
+    if (count == 0)
+    {
+        Console.WriteLine("Сховище порожнє.");
+        return;
+    }
+    string query = ReadText("Що шукати: ", 1, 40, 0);
+    int mode = 1; // поки що шукаємо будь-де
+    int found = 0;
+    for (int i = 0; i < count; i++)
+    {
+        string levelName = LevelName(lvlIds, lvlNames, lvlCount, levelIds[i]);
+        string fields = MatchedFields(contracts[i], surnames[i], languages[i], groups[i],
+            levelName, query, mode);
+        if (fields.Length > 0)
+        {
+            if (found == 0)
+            {
+                PrintHeader();
+            }
+            PrintRow(contracts, surnames, languages, groups, startDates, paidMonths,
+                scores, i, levelName, fields);
+            found++;
+        }
+    }
+    if (found == 0)
+    {
+        Console.WriteLine($"За запитом «{query}» нічого не знайдено.");
+    }
+    else
+    {
+        Console.WriteLine($"\nЗнайдено: {found}.");
+    }
  }
 }
