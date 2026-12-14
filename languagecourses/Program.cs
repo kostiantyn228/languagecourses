@@ -195,7 +195,7 @@ internal class Program
     }
     
     static string ReadText(string prompt, int minLength)
-{
+ {
     while (true)
     {
         Console.Write(prompt);
@@ -210,11 +210,11 @@ internal class Program
         }
         Console.WriteLine($"Помилка: введіть не менше {minLength} симв.");
     }
-}
+ }
 
 // Читає дату у форматі дд.мм.рррр: існуючу й не з майбутнього
 static DateTime ReadDate(string prompt)
-{
+ {
     while (true)
     {
         Console.Write(prompt);
@@ -232,7 +232,7 @@ static DateTime ReadDate(string prompt)
         }
         return date;
     }
-}
+ }
 
 // Додає слухача: спершу збирає всі поля в локальні змінні, потім пише у масиви.
 // count і nextId передаються через ref, бо метод їх змінює
@@ -240,7 +240,7 @@ static DateTime ReadDate(string prompt)
         int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
         double[] scores, int[] lvlIds, string[] lvlNames, bool[] lvlActive, int lvlCount,
         ref int count, ref int nextId)
-{
+ {
     // contracts.Length - це і є Capacity
     if (count == contracts.Length)
     {
@@ -280,7 +280,7 @@ static DateTime ReadDate(string prompt)
 static void FillSampleData(string[] contracts, string[] surnames, string[] languages,
     int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
     double[] scores, ref int count, ref int nextId)
-{
+ {
     string[] sSurnames = { "Коваленко", "Шевченко", "Бондаренко", "Мельник", "Ткаченко", "Кравчук" };
     string[] sLanguages = { "англійська", "англійська", "німецька", "німецька", "польська", "англійська" };
     int[] sLevels = { 2, 2, 3, 3, 1, 4 };
@@ -318,7 +318,7 @@ static void FillSampleData(string[] contracts, string[] surnames, string[] langu
 // Середній бал однієї групи. Повертає число, нічого не виводить.
 // Порожня група або порожнє сховище: 0, ділення на нуль немає
 static double AverageScore(string[] groups, double[] scores, int count, string group)
-{
+ {
     double sum = 0;
     int n = 0;
     for (int i = 0; i < count; i++)
@@ -330,7 +330,7 @@ static double AverageScore(string[] groups, double[] scores, int count, string g
         }
     }
     return n > 0 ? sum / n : 0;
-}
+ }
 
 // Виводить середній бал по кожній групі. Унікальні групи шукаємо вручну циклом
 static void PrintGroupAverages(string[] groups, double[] scores, int count)
@@ -366,24 +366,25 @@ static void PrintGroupAverages(string[] groups, double[] scores, int count)
 
 // Шапка таблиці слухачів
 static void PrintHeader()
-{
+ {
     Console.WriteLine($"{"Договір",-9}{"Прізвище",-16}{"Мова",-13}{"Рівень",-10}" +
                       $"{"Група",-8}{"Початок",11}{"Міс.",6}{"Бал",8}");
     Console.WriteLine(new string('-', 81));
-}
+ }
 
-// Один рядок таблиці: запис з індексом i, рівень уже перекладено в назву
+// Один рядок таблиці: запис з індексом i, довгі значення обрізаються через Fit
 static void PrintRow(string[] contracts, string[] surnames, string[] languages,
     string[] groups, DateTime[] startDates, int[] paidMonths,
     double[] scores, int i, string levelName)
 {
-    Console.WriteLine($"{contracts[i],-9}{surnames[i],-16}{languages[i],-13}{levelName,-10}" +
-                      $"{groups[i],-8}{startDates[i],11:dd.MM.yyyy}{paidMonths[i],6}{scores[i],8:F1}");
+    Console.WriteLine($"{contracts[i],-9}{Fit(surnames[i], 15)} {Fit(languages[i], 12)} " +
+                      $"{Fit(levelName, 9)} {Fit(groups[i], 7)} {startDates[i],11:dd.MM.yyyy}" +
+                      $"{paidMonths[i],6}{scores[i],8:F1}");
 }
 static void SearchBySurname(string[] contracts, string[] surnames, string[] languages,
     int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
     double[] scores, int[] lvlIds, string[] lvlNames, int lvlCount, int count)
-{
+ {
     if (count == 0)
     {
         Console.WriteLine("Сховище порожнє.");
@@ -412,7 +413,7 @@ static void SearchBySurname(string[] contracts, string[] surnames, string[] lang
     {
         Console.WriteLine($"\nЗнайдено: {found}.");
     }
-}
+ }
  
  // Пошук за діапазоном балу: від і до включно. Нижня межа не більша за верхню
  static void SearchByScore(string[] contracts, string[] surnames, string[] languages,
@@ -569,7 +570,7 @@ static void SearchBySurname(string[] contracts, string[] surnames, string[] lang
      Console.WriteLine("Запис змінено.");
  }
  static bool ReadOptionalInt(string prompt, int min, int max, out int value)
-{
+ {
     while (true)
     {
         Console.Write(prompt);
@@ -592,10 +593,10 @@ static void SearchBySurname(string[] contracts, string[] surnames, string[] lang
         value = number;
         return true;
     }
-}
+ }
 
 static bool ReadOptionalDouble(string prompt, double min, double max, out double value)
-{
+ {
     while (true)
     {
         Console.Write(prompt);
@@ -620,7 +621,7 @@ static bool ReadOptionalDouble(string prompt, double min, double max, out double
         value = number;
         return true;
     }
-}
+ }
 
 static bool ReadOptionalDate(string prompt, out DateTime value)
  {
@@ -698,7 +699,7 @@ static void Summary(double[] scores, string[] groups, int count,
     out int total, out double average,
     out double max, out int maxIndex, out double min, out int minIndex,
     string[] groupNames, double[] groupSums, int[] groupCounts, out int groupTotal)
-{
+ {
     total = count;
     average = 0;
     max = 0;
@@ -752,11 +753,11 @@ static void Summary(double[] scores, string[] groups, int count,
         groupCounts[g]++;
     }
     average = sum / count;
-}
+ }
 
 static void ShowSummary(string[] contracts, string[] surnames, string[] groups,
     double[] scores, int count)
-{
+ {
     if (count == 0)
     {
         Console.WriteLine("Сховище порожнє, підсумків немає.");
@@ -781,11 +782,11 @@ static void ShowSummary(string[] contracts, string[] surnames, string[] groups,
     {
         Console.WriteLine($"  {groupNames[k],-8}{groupSums[k] / groupCounts[k],8:F2}  (слухачів: {groupCounts[k]})");
     }
-}
+ }
 // Додає рівень у довідник: назва унікальна (без урахування регістру)
 static void AddLevel(int[] lvlIds, string[] lvlNames, bool[] lvlActive,
     ref int lvlCount, ref int nextLvlId)
-{
+ {
     if (lvlCount == lvlIds.Length)
     {
         Console.WriteLine("Довідник заповнений.");
@@ -806,11 +807,11 @@ static void AddLevel(int[] lvlIds, string[] lvlNames, bool[] lvlActive,
     lvlCount++;
     nextLvlId++;
     Console.WriteLine($"Додано рівень «{name}», код {lvlIds[lvlCount - 1]}.");
-}
+ }
 
 // Виводить усі позиції довідника з позначкою активності
 static void PrintLevels(int[] lvlIds, string[] lvlNames, bool[] lvlActive, int lvlCount)
-{
+ {
     if (lvlCount == 0)
     {
         Console.WriteLine("Довідник порожній.");
@@ -823,7 +824,7 @@ static void PrintLevels(int[] lvlIds, string[] lvlNames, bool[] lvlActive, int l
         Console.WriteLine($"{lvlIds[i],4}  {lvlNames[i],-16}{state,-10}");
     }
     Console.WriteLine($"\nПозицій: {lvlCount}.");
-}
+ }
 
 // Пункт 12: довідник рівнів
 static void LevelsMenu(int[] lvlIds, string[] lvlNames, bool[] lvlActive,
@@ -1083,4 +1084,13 @@ static void ShowPivot(int[] levelIds, DateTime[] startDates, int[] paidMonths, i
      return result;
  }  
 
+ // Обрізає задовге значення з "…" і доповнює закоротке пробілами до потрібної ширини
+ static string Fit(string value, int width)
+ {
+     if (value.Length <= width)
+     {
+         return value.PadRight(width);
+     }
+     return value.Substring(0, width - 1) + "…";
+ }
 }
