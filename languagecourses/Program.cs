@@ -91,6 +91,10 @@ internal class Program
                     LevelsMenu(lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId);
                     Pause();
                     break;
+                case "13":
+                    ShowCodes();
+                    Pause();
+                    break;
                 case "0":
                     running = false;
                     Console.WriteLine("До побачення.");
@@ -118,6 +122,7 @@ internal class Program
         Console.WriteLine("10 - заповнити тестовими даними");
         Console.WriteLine("11 - підсумки");
         Console.WriteLine("12 - довідник рівнів");
+        Console.WriteLine("13 - коди символів і розмір UTF-8");
         Console.WriteLine("0 - вихід");
         Console.Write("Ваш вибір: ");
     }
@@ -1249,5 +1254,36 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
     {
         Console.WriteLine($"\nЗнайдено: {found}.");
     }
+ }
+ static int SymbolCount(string text)
+ {
+     int count = 0;
+     for (int i = 0; i < text.Length; i++)
+     {
+         if (char.IsSurrogatePair(text, i))
+             i++;
+         count++;
+     }
+     return count;
+ }
+
+ static void ShowCodes()
+ {
+     Console.Write("Введіть рядок: ");
+     string text = Console.ReadLine() ?? "";
+     Console.WriteLine("Символ    Код        Unicode    Байтів UTF-8");
+     for (int i = 0; i < text.Length; i++)
+     {
+         // Сурогатна пара відповідає одній кодовій точці.
+         int size = char.IsSurrogatePair(text, i) ? 2 : 1;
+         string symbol = text.Substring(i, size);
+         int code = char.ConvertToUtf32(text, i);
+         int bytes = Encoding.UTF8.GetByteCount(symbol);
+         string label = symbol == " " ? "[пробіл]" : symbol;
+         string unicode = $"U+{code:X4}";
+         Console.WriteLine($"{label,-10}{code,-11}{unicode,-11}{bytes}");
+         i += size - 1;
+     }
+     Console.WriteLine($"Символів: {SymbolCount(text)}, байтів UTF-8: {Encoding.UTF8.GetByteCount(text)}");
  }
 }
