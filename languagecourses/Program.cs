@@ -1220,7 +1220,10 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
         return;
     }
     string query = ReadText("Що шукати: ", 1, 40, 0);
-    int mode = 1; // поки що шукаємо будь-де
+    Console.WriteLine("Де шукати збіг:");
+    Console.WriteLine("1 - будь-де в значенні");
+    Console.WriteLine("2 - тільки з початку значення");
+    int mode = ReadInt("Режим (1-2): ", 1, 2);
     int found = 0;
     for (int i = 0; i < count; i++)
     {
