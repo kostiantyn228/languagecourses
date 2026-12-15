@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System.IO;
+using System.Globalization;
 using System.Text;
 
 namespace languagecourses;
@@ -42,6 +43,7 @@ internal class Program
         int nextUserId = 1;
         int currentUser = -1;
 
+        ShowPaths();
         CreateFirstAdmin(userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId);
         bool running = true;
         while (running)
@@ -1549,5 +1551,18 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
         }
         hashes[currentUser] = PasswordHash(password);
         Console.WriteLine("Пароль змінено.");
+    }
+
+    static string PathTo(string name)
+    {
+        return Path.Combine(AppContext.BaseDirectory, name);
+    }
+
+    static void ShowPaths()
+    {
+        Console.WriteLine("Файли мовних курсів:");
+        Console.WriteLine(PathTo("categories.txt"));
+        Console.WriteLine(PathTo("records.txt"));
+        Console.WriteLine(PathTo("users.txt"));
     }
 }
