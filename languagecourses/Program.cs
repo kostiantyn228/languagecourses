@@ -106,6 +106,12 @@ internal class Program
                     Pause();
                     break;
                 case "7":
+                    if (RequireAdmin(isAdmin))
+                        SaveAll(contracts, surnames, languages, levelIds, groups,
+                            startDates, paidMonths, scores, count, lvlIds, lvlNames, lvlActive, lvlCount,
+                            userIds, logins, hashes, fullNames, roles, userActive, userCount);
+                    Pause();
+                    break;
                 case "8":
                 case "9":
                     ShowNotReady(isAdmin);
@@ -1564,5 +1570,59 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
         Console.WriteLine(PathTo("categories.txt"));
         Console.WriteLine(PathTo("records.txt"));
         Console.WriteLine(PathTo("users.txt"));
+    }
+
+    // Екрануємо роздільник у текстових полях TXT.
+    static string Pack(string value)
+    {
+        return value.Replace("%", "%25").Replace(";", "%3B");
+    }
+
+    static string StudentLine(string contract, string surname, string language, int levelId,
+        string group, DateTime date, int months, double score)
+    {
+        return contract + ";" + surname + ";" + Pack(language) + ";" + levelId + ";" + group
+            + ";" + date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)
+            + ";" + months + ";" + score.ToString(CultureInfo.InvariantCulture);
+    }
+
+    static bool SaveAll(string[] contracts, string[] surnames, string[] languages,
+        int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths, double[] scores,
+        int count, int[] lvlIds, string[] lvlNames, bool[] lvlActive, int lvlCount,
+        int[] userIds, string[] logins, int[] hashes, string[] fullNames, string[] roles,
+        bool[] userActive, int userCount)
+    {
+        // Записуємо тільки заповнені елементи масивів.
+        string[] levels = new string[lvlCount];
+        string[] records = new string[count];
+        string[] users = new string[userCount];
+        for (int i = 0; i < lvlCount; i++)
+            levels[i] = lvlIds[i] + ";" + lvlNames[i] + ";" + lvlActive[i];
+        for (int i = 0; i < count; i++)
+            records[i] = StudentLine(contracts[i], surnames[i], languages[i], levelIds[i],
+                groups[i], startDates[i], paidMonths[i], scores[i]);
+        for (int i = 0; i < userCount; i++)
+        {
+            // У файлі зберігається числовий відбиток пароля.
+            users[i] = userIds[i] + ";" + Pack(logins[i]) + ";" + hashes[i]
+                + ";" + fullNames[i] + ";" + roles[i] + ";" + userActive[i];
+        }
+        try
+        {
+            File.WriteAllLines(PathTo("categories.txt"), levels, Encoding.UTF8);
+            File.WriteAllLines(PathTo("records.txt"), records, Encoding.UTF8);
+            File.WriteAllLines(PathTo("users.txt"), users, Encoding.UTF8);
+            Console.WriteLine($"Збережено рівнів: {lvlCount}, слухачів: {count}, користувачів: {userCount}.");
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Console.WriteLine("Немає дозволу на запис файлів.");
+        }
+        catch (IOException e)
+        {
+            Console.WriteLine($"Не вдалося завершити збереження: {e.Message}");
+        }
+        return false;
     }
 }
