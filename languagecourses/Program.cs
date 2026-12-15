@@ -132,6 +132,10 @@ internal class Program
                     ShowCodes(isAdmin);
                     Pause();
                     break;
+                case "14":
+                    ChangePassword(currentUser, hashes, userActive, userCount);
+                    Pause();
+                    break;
                 case "15":
                     currentUser = -1;
                     Console.Clear();
@@ -167,6 +171,7 @@ internal class Program
         Console.WriteLine("12 - довідник рівнів");
         Console.WriteLine("13 - коди символів і розмір UTF-8");
         }
+        Console.WriteLine("14 - змінити пароль");
         Console.WriteLine("15 - вийти з акаунта");
         Console.WriteLine("0 - вихід");
         Console.Write("Ваш вибір: ");
@@ -1515,5 +1520,34 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
             return true;
         Console.WriteLine("Доступ заборонено. Потрібні права адміністратора.");
         return false;
+    }
+
+    static void ChangePassword(int currentUser, int[] hashes, bool[] userActive, int userCount)
+    {
+        if (currentUser < 0 || currentUser >= userCount || !userActive[currentUser])
+        {
+            Console.WriteLine("Спочатку увійдіть.");
+            return;
+        }
+        string oldPassword = ReadPassword("Поточний пароль: ");
+        if (PasswordHash(oldPassword) != hashes[currentUser])
+        {
+            Console.WriteLine("Неправильний поточний пароль.");
+            return;
+        }
+        string password = ReadPassword("Новий пароль: ");
+        if (SymbolCount(password) < 4)
+        {
+            Console.WriteLine("Потрібно щонайменше 4 символи.");
+            return;
+        }
+        string repeat = ReadPassword("Повторіть новий пароль: ");
+        if (password != repeat)
+        {
+            Console.WriteLine("Нові паролі не збігаються.");
+            return;
+        }
+        hashes[currentUser] = PasswordHash(password);
+        Console.WriteLine("Пароль змінено.");
     }
 }
