@@ -30,10 +30,38 @@ internal class Program
         bool[] lvlActive = new bool[LvlCapacity];    // чи активний
         int lvlCount = 0;
         int nextLvlId = 1;
+        
+        const int UserCapacity = 100;
+        int[] userIds = new int[UserCapacity];
+        string[] logins = new string[UserCapacity];
+        int[] hashes = new int[UserCapacity];
+        string[] fullNames = new string[UserCapacity];
+        string[] roles = new string[UserCapacity];
+        bool[] userActive = new bool[UserCapacity];
+        int userCount = 0;
+        int nextUserId = 1;
+        int currentUser = -1;
 
+        CreateFirstAdmin(userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId);
         bool running = true;
         while (running)
         {
+            if (currentUser == -1)
+            {
+                Console.WriteLine("1 - увійти");
+                Console.WriteLine("0 - вихід");
+                Console.Write("Ваш вибір: ");
+                string action = Console.ReadLine() ?? "0";
+                if (action == "0")
+                    break;
+                if (action == "1")
+                    currentUser = Login(logins, hashes, userActive, userCount);
+                else
+                    Console.WriteLine("Немає такого пункту.");
+                continue;
+            }
+
+            Console.WriteLine($"Ви увійшли як {logins[currentUser]} ({roles[currentUser]}).");
             ShowMenu();
             string choice = Console.ReadLine();
             Console.WriteLine();
@@ -1286,4 +1314,100 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
      }
      Console.WriteLine($"Символів: {SymbolCount(text)}, байтів UTF-8: {Encoding.UTF8.GetByteCount(text)}");
  }
+     static int PasswordHash(string password)
+    {
+        // Навчальний відбиток залежить від порядку символів.
+        int hash = 7;
+        for (int i = 0; i < password.Length; i++)
+            hash = unchecked(hash * 31 + (int)password[i]);
+        return hash;
+    }
+
+    static string ReadPassword(string prompt)
+    {
+        Console.Write(prompt);
+        string password = "";
+        while (true)
+        {
+            // true вимикає автоматичне відображення клавіші.
+            ConsoleKeyInfo key = Console.ReadKey(true);
+            if (key.Key == ConsoleKey.Enter)
+            {
+                Console.WriteLine();
+                return password;
+            }
+            if (key.Key == ConsoleKey.Backspace)
+            {
+                if (password.Length > 0)
+                {
+                    int length = password.Length;
+                    int remove = length >= 2 && char.IsSurrogatePair(password, length - 2) ? 2 : 1;
+                    password = password.Substring(0, length - remove);
+                    Console.Write("\b \b");
+                }
+                continue;
+            }
+            if (char.IsControl(key.KeyChar))
+                continue;
+            password += key.KeyChar;
+            if (!char.IsLowSurrogate(key.KeyChar))
+                Console.Write("*");
+        }
+    }
+
+    static void AddUser(string login, int hash, string fullName, string role,
+        int[] userIds, string[] logins, int[] hashes,
+        string[] fullNames, string[] roles, bool[] userActive, ref int userCount, ref int nextUserId)
+    {
+        userIds[userCount] = nextUserId;
+        logins[userCount] = login;
+        hashes[userCount] = hash;
+        fullNames[userCount] = fullName;
+        roles[userCount] = role;
+        userActive[userCount] = true;
+        userCount++;
+        nextUserId++;
+    }
+
+    static void CreateFirstAdmin(int[] userIds, string[] logins, int[] hashes,
+        string[] fullNames, string[] roles, bool[] userActive, ref int userCount, ref int nextUserId)
+    {
+        if (userCount != 0)
+            return;
+        Console.WriteLine("Перший запуск. Логін адміністратора: admin");
+        while (true)
+        {
+            string password = ReadPassword("Задайте пароль адміністратора: ");
+            if (SymbolCount(password) >= 4)
+            {
+                AddUser("admin", PasswordHash(password), "Адміністратор системи", "адміністратор",
+                userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId);
+                return;
+            }
+            Console.WriteLine("Потрібно щонайменше 4 символи.");
+        }
+    }
+
+    static int FindUser(string login, string[] logins, int userCount)
+    {
+        for (int i = 0; i < userCount; i++)
+        {
+            if (string.Equals(logins[i], login, StringComparison.OrdinalIgnoreCase))
+                return i;
+        }
+        return -1;
+    }
+
+    static int Login(string[] logins, int[] hashes, bool[] userActive, int userCount)
+    {
+        Console.Write("Логін: ");
+        string login = Normalize(Console.ReadLine() ?? "");
+        string password = ReadPassword("Пароль: ");
+        int index = FindUser(login, logins, userCount);
+        // Одна відповідь для невідомого логіна, хибного пароля та неактивного запису.
+        if (index >= 0 && userActive[index] && hashes[index] == PasswordHash(password))
+            return index;
+        Console.WriteLine("Неправильний логін або пароль.");
+        return -1;
+    }
 }
