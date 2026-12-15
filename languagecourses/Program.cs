@@ -49,6 +49,7 @@ internal class Program
             if (currentUser == -1)
             {
                 Console.WriteLine("1 - увійти");
+                Console.WriteLine("2 - зареєструватися");
                 Console.WriteLine("0 - вихід");
                 Console.Write("Ваш вибір: ");
                 string action = Console.ReadLine() ?? "0";
@@ -56,13 +57,16 @@ internal class Program
                     break;
                 if (action == "1")
                     currentUser = Login(logins, hashes, userActive, userCount);
+                else if (action == "2")
+                    Register(userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId);
                 else
                     Console.WriteLine("Немає такого пункту.");
                 continue;
             }
 
             Console.WriteLine($"Ви увійшли як {logins[currentUser]} ({roles[currentUser]}).");
-            ShowMenu();
+            bool isAdmin = IsAdmin(currentUser, roles, userActive, userCount);
+            ShowMenu(isAdmin);
             string choice = Console.ReadLine();
             Console.WriteLine();
 
@@ -75,7 +79,7 @@ internal class Program
                     Pause();
                     break;
                 case "2":
-                    AddStudent(contracts, surnames, languages, levelIds, groups,
+                    AddStudent(isAdmin, contracts, surnames, languages, levelIds, groups,
                         startDates, paidMonths, scores, lvlIds, lvlNames, lvlActive, lvlCount,
                         ref count, ref nextId);
                     Pause();
@@ -86,12 +90,12 @@ internal class Program
                     Pause();
                     break;
                 case "4":
-                    ChangeStudent(contracts, surnames, languages, levelIds, groups,
+                    ChangeStudent(isAdmin, contracts, surnames, languages, levelIds, groups,
                         startDates, paidMonths, scores, lvlIds, lvlNames, lvlActive, lvlCount,
                         count);
                     Pause();
                     break;
-                case "5":DeleteStudent(contracts, surnames, languages, levelIds, groups,
+                case "5":DeleteStudent(isAdmin, contracts, surnames, languages, levelIds, groups,
                         startDates, paidMonths, scores, ref count);
                     Pause();
                     break;
@@ -102,26 +106,35 @@ internal class Program
                 case "7":
                 case "8":
                 case "9":
-                    ShowNotReady();
+                    ShowNotReady(isAdmin);
                     Pause();
                     break;
                 case "10":
-                    FillSampleLevels(lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId);
-                    FillSampleData(contracts, surnames, languages, levelIds, groups,
+                    if (!RequireAdmin(isAdmin))
+                    {
+                        Pause();
+                        break;
+                    }
+                    FillSampleLevels(isAdmin, lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId);
+                    FillSampleData(isAdmin, contracts, surnames, languages, levelIds, groups,
                         startDates, paidMonths, scores, ref count, ref nextId);
                     Pause();
                     break;
                 case "11":
-                    ShowSummary(contracts, surnames, groups, scores, count);
+                    ShowSummary(isAdmin, contracts, surnames, groups, scores, count);
                     Pause();
                     break;
                 case "12":
-                    LevelsMenu(lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId);
+                    LevelsMenu(isAdmin, lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId);
                     Pause();
                     break;
                 case "13":
-                    ShowCodes();
+                    ShowCodes(isAdmin);
                     Pause();
+                    break;
+                case "15":
+                    currentUser = -1;
+                    Console.Clear();
                     break;
                 case "0":
                     running = false;
@@ -135,15 +148,17 @@ internal class Program
         }
     }
 
-    static void ShowMenu()
+    static void ShowMenu(bool isAdmin)
     {
         Console.WriteLine("Курси іноземних мов");
         Console.WriteLine("1 - показати всі записи");
-        Console.WriteLine("2 - додати запис");
         Console.WriteLine("3 - знайти за умовою");
+        Console.WriteLine("6 - зведена таблиця");
+        if (isAdmin)
+        {
+        Console.WriteLine("2 - додати запис");
         Console.WriteLine("4 - змінити запис");
         Console.WriteLine("5 - видалити запис");
-        Console.WriteLine("6 - зведена таблиця");
         Console.WriteLine("7 - зберегти у файл");
         Console.WriteLine("8 - завантажити з файлу");
         Console.WriteLine("9 - експорт у CSV");
@@ -151,6 +166,8 @@ internal class Program
         Console.WriteLine("11 - підсумки");
         Console.WriteLine("12 - довідник рівнів");
         Console.WriteLine("13 - коди символів і розмір UTF-8");
+        }
+        Console.WriteLine("15 - вийти з акаунта");
         Console.WriteLine("0 - вихід");
         Console.Write("Ваш вибір: ");
     }
@@ -162,8 +179,11 @@ internal class Program
         Console.Clear();
     }
 
-    static void ShowNotReady()
+    static void ShowNotReady(bool isAdmin)
     {
+        if (!RequireAdmin(isAdmin))
+            return;
+
         Console.WriteLine("Поки не зроблено.");
     }
 
@@ -266,11 +286,14 @@ static DateTime ReadDate(string prompt)
 
 // Додає слухача: спершу збирає всі поля в локальні змінні, потім пише у масиви.
 // count і nextId передаються через ref, бо метод їх змінює
-    static void AddStudent(string[] contracts, string[] surnames, string[] languages,
+    static void AddStudent(bool isAdmin, string[] contracts, string[] surnames, string[] languages,
         int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
         double[] scores, int[] lvlIds, string[] lvlNames, bool[] lvlActive, int lvlCount,
         ref int count, ref int nextId)
  {
+        if (!RequireAdmin(isAdmin))
+            return;
+
     // contracts.Length - це і є Capacity
     if (count == contracts.Length)
     {
@@ -307,10 +330,13 @@ static DateTime ReadDate(string prompt)
  }
 
 // Заповнює сховище 6 готовими записами без запитань
-static void FillSampleData(string[] contracts, string[] surnames, string[] languages,
+static void FillSampleData(bool isAdmin, string[] contracts, string[] surnames, string[] languages,
     int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
     double[] scores, ref int count, ref int nextId)
  {
+        if (!RequireAdmin(isAdmin))
+            return;
+
     string[] sSurnames = { "Коваленко", "Шевченко", "Бондаренко", "Мельник", "Ткаченко", "Кравчук" };
     string[] sLanguages = { "англійська", "англійська", "німецька", "німецька", "польська", "англійська" };
     int[] sLevels = { 2, 2, 3, 3, 1, 4 };
@@ -563,10 +589,13 @@ static void SearchBySurname(string[] contracts, string[] surnames, string[] lang
  
  // Зміна запису за номером договору. Порожній Enter лишає поле як було,
 // номер договору не редагується
- static void ChangeStudent(string[] contracts, string[] surnames, string[] languages,
+ static void ChangeStudent(bool isAdmin, string[] contracts, string[] surnames, string[] languages,
      int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
      double[] scores, int[] lvlIds, string[] lvlNames, bool[] lvlActive, int lvlCount,  int count)    
  {
+        if (!RequireAdmin(isAdmin))
+            return;
+
      if (count == 0)
      {
          Console.WriteLine("Сховище порожнє.");
@@ -693,10 +722,13 @@ static bool ReadOptionalDate(string prompt, out DateTime value)
  }
 
 // Видалення за номером договору зі зсувом ВСІХ паралельних масивів
- static void DeleteStudent(string[] contracts, string[] surnames, string[] languages,
+ static void DeleteStudent(bool isAdmin, string[] contracts, string[] surnames, string[] languages,
      int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
      double[] scores, ref int count)
  {
+        if (!RequireAdmin(isAdmin))
+            return;
+
      if (count == 0)
      {
          Console.WriteLine("Сховище порожнє.");
@@ -797,9 +829,12 @@ static void Summary(double[] scores, string[] groups, int count,
     average = sum / count;
  }
 
-static void ShowSummary(string[] contracts, string[] surnames, string[] groups,
+static void ShowSummary(bool isAdmin, string[] contracts, string[] surnames, string[] groups,
     double[] scores, int count)
  {
+        if (!RequireAdmin(isAdmin))
+            return;
+
     if (count == 0)
     {
         Console.WriteLine("Сховище порожнє, підсумків немає.");
@@ -826,9 +861,12 @@ static void ShowSummary(string[] contracts, string[] surnames, string[] groups,
     }
  }
 // Додає рівень у довідник: назва унікальна (без урахування регістру)
-static void AddLevel(int[] lvlIds, string[] lvlNames, bool[] lvlActive,
+static void AddLevel(bool isAdmin, int[] lvlIds, string[] lvlNames, bool[] lvlActive,
     ref int lvlCount, ref int nextLvlId)
  {
+        if (!RequireAdmin(isAdmin))
+            return;
+
     if (lvlCount == lvlIds.Length)
     {
         Console.WriteLine("Довідник заповнений.");
@@ -869,9 +907,12 @@ static void PrintLevels(int[] lvlIds, string[] lvlNames, bool[] lvlActive, int l
  }
 
 // Пункт 12: довідник рівнів
-static void LevelsMenu(int[] lvlIds, string[] lvlNames, bool[] lvlActive,
+static void LevelsMenu(bool isAdmin, int[] lvlIds, string[] lvlNames, bool[] lvlActive,
     ref int lvlCount, ref int nextLvlId)
  {
+        if (!RequireAdmin(isAdmin))
+            return;
+
     Console.WriteLine("Довідник рівнів:");
     Console.WriteLine("1 - переглянути");
     Console.WriteLine("2 - додати рівень");
@@ -883,11 +924,11 @@ static void LevelsMenu(int[] lvlIds, string[] lvlNames, bool[] lvlActive,
     }
     else if (mode == 2)
     {
-        AddLevel(lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId);
+        AddLevel(isAdmin, lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId);
     }
     else
     {
-        SwitchLevel(lvlIds, lvlNames, lvlActive, lvlCount);
+        SwitchLevel(isAdmin, lvlIds, lvlNames, lvlActive, lvlCount);
     }
  }
 
@@ -905,8 +946,11 @@ static void LevelsMenu(int[] lvlIds, string[] lvlNames, bool[] lvlActive,
  }
 
 // Вимикає або вмикає позицію (не видаляє!), щоб старі записи не втратили назву
- static void SwitchLevel(int[] lvlIds, string[] lvlNames, bool[] lvlActive, int lvlCount)
+ static void SwitchLevel(bool isAdmin, int[] lvlIds, string[] lvlNames, bool[] lvlActive, int lvlCount)
  {
+        if (!RequireAdmin(isAdmin))
+            return;
+
      if (lvlCount == 0)
      {
          Console.WriteLine("Довідник порожній.");
@@ -976,9 +1020,12 @@ static void LevelsMenu(int[] lvlIds, string[] lvlNames, bool[] lvlActive,
  }
 
 // Заповнює довідник шістьма рівнями, якщо він порожній
- static void FillSampleLevels(int[] lvlIds, string[] lvlNames, bool[] lvlActive,
+ static void FillSampleLevels(bool isAdmin, int[] lvlIds, string[] lvlNames, bool[] lvlActive,
      ref int lvlCount, ref int nextLvlId)
  {
+        if (!RequireAdmin(isAdmin))
+            return;
+
      if (lvlCount > 0)
      {
          return;
@@ -1295,8 +1342,11 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
      return count;
  }
 
- static void ShowCodes()
+    static void ShowCodes(bool isAdmin)
  {
+        if (!RequireAdmin(isAdmin))
+            return;
+
      Console.Write("Введіть рядок: ");
      string text = Console.ReadLine() ?? "";
      Console.WriteLine("Символ    Код        Unicode    Байтів UTF-8");
@@ -1409,5 +1459,61 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
             return index;
         Console.WriteLine("Неправильний логін або пароль.");
         return -1;
+    }
+    static void Register(int[] userIds, string[] logins, int[] hashes,
+        string[] fullNames, string[] roles, bool[] userActive, ref int userCount, ref int nextUserId)
+    {
+        if (userCount == userIds.Length)
+        {
+            Console.WriteLine("Сховище користувачів заповнене.");
+            return;
+}
+        Console.Write("Логін: ");
+        string login = Console.ReadLine() ?? "";
+        int length = SymbolCount(login);
+        if (length < 3 || length > 20)
+        {
+            Console.WriteLine("Логін має містити від 3 до 20 символів.");
+            return;
+        }
+        for (int i = 0; i < login.Length; i++)
+        {
+            if (char.IsWhiteSpace(login[i]))
+            {
+                Console.WriteLine("Логін не може містити пробілів.");
+                return;
+            }
+        }
+        // Пошук без урахування регістру не дозволяє створити дублікати.
+        if (FindUser(login, logins, userCount) != -1)
+        {
+            Console.WriteLine("Такий логін уже зайнятий.");
+            return;
+        }
+        string password = ReadPassword("Пароль: ");
+        if (SymbolCount(password) < 4)
+        {
+            Console.WriteLine("Потрібно щонайменше 4 символи.");
+            return;
+        }
+        string name = ReadText("Прізвище та ім'я: ", 2, 40, 1);
+        // Під час реєстрації роль задає програма.
+        AddUser(login, PasswordHash(password), name, "користувач",
+                userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId);
+        Console.WriteLine($"Користувача {login} створено.");
+    }
+
+    static bool IsAdmin(int currentUser, string[] roles, bool[] userActive, int userCount)
+    {
+        return currentUser >= 0 && currentUser < userCount
+            && userActive[currentUser] && roles[currentUser] == "адміністратор";
+    }
+
+    static bool RequireAdmin(bool isAdmin)
+    {
+        if (isAdmin)
+            return true;
+        Console.WriteLine("Доступ заборонено. Потрібні права адміністратора.");
+        return false;
     }
 }
