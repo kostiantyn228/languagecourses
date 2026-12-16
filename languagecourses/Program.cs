@@ -44,6 +44,9 @@ internal class Program
         int currentUser = -1;
 
         ShowPaths();
+        if (!LoadAll(contracts, surnames, languages, levelIds, groups,
+            startDates, paidMonths, scores, ref count, ref nextId, lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId,
+            userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId)) return;
         CreateFirstAdmin(userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId);
         bool running = true;
         while (running)
@@ -113,6 +116,23 @@ internal class Program
                     Pause();
                     break;
                 case "8":
+                    if (RequireAdmin(isAdmin))
+                    {
+                        if (!File.Exists(PathTo("users.txt")) || !File.Exists(PathTo("records.txt"))
+                            || !File.Exists(PathTo("categories.txt")))
+                            Console.WriteLine("Потрібні всі три файли. Дані в пам’яті не змінено.");
+                        else if (LoadAll(contracts, surnames, languages, levelIds, groups,
+                            startDates, paidMonths, scores, ref count, ref nextId, lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId,
+                            userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId))
+                        {
+                            currentUser = -1;
+                            CreateFirstAdmin(userIds, logins, hashes, fullNames, roles,
+                                userActive, ref userCount, ref nextUserId);
+                            Console.WriteLine("Увійдіть повторно.");
+                        }
+                    }
+                    Pause();
+                    break;
                 case "9":
                     ShowNotReady(isAdmin);
                     Pause();
@@ -1622,6 +1642,185 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
         catch (IOException e)
         {
             Console.WriteLine($"Не вдалося завершити збереження: {e.Message}");
+        }
+        return false;
+    }
+
+    static string Unpack(string value)
+    {
+        return value.Replace("%3B", ";").Replace("%25", "%");
+    }
+
+    static string[] ReadData(string name)
+    {
+        string path = PathTo(name);
+        if (File.Exists(path))
+            return File.ReadAllLines(path, Encoding.UTF8);
+        Console.WriteLine($"Файл {name} не знайдено. Починаємо з порожнього сховища.");
+        return new string[0];
+    }
+
+    static bool ValidId(string text, out int id)
+    {
+        return int.TryParse(text, out id) && id > 0 && id < int.MaxValue - 100;
+    }
+
+    static void LoadLevels(string[] lines, int[] ids, string[] names, bool[] active,
+        ref int count, ref int nextId)
+    {
+        count = 0;
+        nextId = 1;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            if (lines[i].Trim() == "") continue;
+            if (count == ids.Length)
+            {
+                Console.WriteLine("Довідник заповнено.");
+                break;
+            }
+            string[] p = lines[i].Split(';');
+            if (p.Length != 3 || !ValidId(p[0], out int id)
+                || CheckText(p[1], 2, 12, 2) != "" || !bool.TryParse(p[2], out bool state)
+                || LevelIndex(ids, count, id) >= 0) continue;
+            bool duplicate = false;
+            for (int j = 0; j < count; j++)
+                if (string.Equals(names[j], p[1], StringComparison.OrdinalIgnoreCase)) duplicate = true;
+            if (duplicate) continue;
+            ids[count] = id;
+            names[count] = p[1];
+            active[count] = state;
+            count++;
+            nextId = Math.Max(nextId, id + 1);
+        }
+    }
+
+    // Спільна перевірка полів перед записом у паралельні масиви.
+    static string StudentError(string[] p, int[] lvlIds, int lvlCount, out int id,
+        out int level, out DateTime date, out int months, out double score)
+    {
+        id = level = months = 0;
+        date = DateTime.MinValue;
+        score = 0;
+        if (p.Length != 8) return "очікується 8 полів";
+        if (!p[0].StartsWith("Д-") || !ValidId(p[0].Substring(2), out id)
+            || p[0] != MakeContract(id)) return "неправильний номер договору";
+        if (CheckText(p[1], 2, 40, 1) != "") return "неправильне прізвище";
+        if (CheckText(p[2], 2, 20, 1) != "") return "неправильна мова";
+        if (!int.TryParse(p[3], out level) || LevelIndex(lvlIds, lvlCount, level) < 0)
+            return "невідомий код рівня";
+        if (CheckText(p[4], 1, 10, 2) != "") return "неправильна група";
+        if (!DateTime.TryParseExact(p[5], "dd.MM.yyyy", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out date) || date > DateTime.Today) return "неправильна дата";
+        if (!int.TryParse(p[6], out months) || months < 0 || months > 24)
+            return "неправильна кількість місяців";
+        if (!double.TryParse(p[7], NumberStyles.Float, CultureInfo.InvariantCulture,
+            out score) || !double.IsFinite(score) || score < 0 || score > 100)
+            return "неправильний бал";
+        return "";
+    }
+
+    static void LoadRecords(string[] lines, string[] contracts, string[] surnames,
+        string[] languages, int[] levelIds, string[] groups, DateTime[] startDates,
+        int[] paidMonths, double[] scores, int[] lvlIds, int lvlCount, ref int count, ref int nextId)
+    {
+        // Повторне читання не повинно подвоювати записи.
+        count = 0;
+        nextId = 1;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            if (lines[i].Trim() == "") continue;
+            if (count == contracts.Length)
+            {
+                Console.WriteLine("Сховище слухачів заповнено.");
+                break;
+            }
+            string[] p = lines[i].Split(';');
+            if (p.Length == 8) p[2] = Unpack(p[2]);
+            string error = StudentError(p, lvlIds, lvlCount, out int id, out int level,
+                out DateTime date, out int months, out double score);
+            if (error == "" && FindIndexByContract(contracts, count, p[0]) >= 0)
+                error = "повтор договору";
+            if (error != "")
+            {
+                Console.WriteLine($"records.txt, рядок {i + 1}: {error}.");
+                continue;
+            }
+            contracts[count] = p[0];
+            surnames[count] = p[1];
+            languages[count] = p[2];
+            levelIds[count] = level;
+            groups[count] = p[4];
+            startDates[count] = date;
+            paidMonths[count] = months;
+            scores[count] = score;
+            count++;
+            nextId = Math.Max(nextId, id + 1);
+        }
+    }
+
+    static void LoadUsers(string[] lines, int[] ids, string[] logins, int[] hashes,
+        string[] names, string[] roles, bool[] active, ref int count, ref int nextId)
+    {
+        count = 0;
+        nextId = 1;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            if (lines[i].Trim() == "") continue;
+            if (count == ids.Length)
+            {
+                Console.WriteLine("Сховище користувачів заповнено.");
+                break;
+            }
+            string[] p = lines[i].Split(';');
+            if (p.Length != 6 || !ValidId(p[0], out int id) || !int.TryParse(p[2], out int hash)
+                || CheckText(p[3], 2, 40, 1) != "" || !bool.TryParse(p[5], out bool state)
+                || (p[4] != "користувач" && p[4] != "адміністратор")) continue;
+            string login = Unpack(p[1]);
+            bool invalid = SymbolCount(login) < 3 || SymbolCount(login) > 20
+                || FindUser(login, logins, count) >= 0;
+            for (int j = 0; j < login.Length; j++)
+                if (char.IsWhiteSpace(login[j])) invalid = true;
+            for (int j = 0; j < count; j++)
+                if (ids[j] == id) invalid = true;
+            if (invalid) continue;
+            ids[count] = id;
+            logins[count] = login;
+            hashes[count] = hash;
+            names[count] = p[3];
+            roles[count] = p[4];
+            active[count] = state;
+            count++;
+            nextId = Math.Max(nextId, id + 1);
+        }
+    }
+
+    static bool LoadAll(string[] contracts, string[] surnames, string[] languages,
+        int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths, double[] scores,
+        ref int count, ref int nextId, int[] lvlIds, string[] lvlNames, bool[] lvlActive, ref int lvlCount, ref int nextLvlId,
+        int[] userIds, string[] logins, int[] hashes, string[] fullNames, string[] roles,
+        bool[] userActive, ref int userCount, ref int nextUserId)
+    {
+        try
+        {
+            // Спочатку читаємо всі файли. При помилці читання масиви не зміняться.
+            string[] levels = ReadData("categories.txt");
+            string[] records = ReadData("records.txt");
+            string[] users = ReadData("users.txt");
+            LoadLevels(levels, lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId);
+            LoadRecords(records, contracts, surnames, languages, levelIds, groups,
+                startDates, paidMonths, scores, lvlIds, lvlCount, ref count, ref nextId);
+            LoadUsers(users, userIds, logins, hashes, fullNames, roles, userActive,
+                ref userCount, ref nextUserId);
+            Console.WriteLine($"Завантажено рівнів: {lvlCount}, слухачів: {count}, користувачів: {userCount}.");
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Console.WriteLine("Немає дозволу на читання файлів.");
+        }
+        catch (IOException e)
+        {
+            Console.WriteLine($"Не вдалося завантажити: {e.Message}");
         }
         return false;
     }
