@@ -43,11 +43,12 @@ internal class Program
         int nextUserId = 1;
         int currentUser = -1;
 
+        bool dirty = false;
         ShowPaths();
         if (!LoadAll(contracts, surnames, languages, levelIds, groups,
             startDates, paidMonths, scores, ref count, ref nextId, lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId,
             userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId)) return;
-        CreateFirstAdmin(userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId);
+        CreateFirstAdmin(ref dirty, userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId);
         bool running = true;
         while (running)
         {
@@ -59,124 +60,148 @@ internal class Program
                 Console.Write("Ваш вибір: ");
                 string action = Console.ReadLine() ?? "0";
                 if (action == "0")
-                    break;
-                if (action == "1")
+                {
+                    running = false;
+                }
+                else if (action == "1")
                     currentUser = Login(logins, hashes, userActive, userCount);
                 else if (action == "2")
-                    Register(userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId);
+                    Register(ref dirty, userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId);
                 else
                     Console.WriteLine("Немає такого пункту.");
-                continue;
+                if (running) continue;
             }
 
-            Console.WriteLine($"Ви увійшли як {logins[currentUser]} ({roles[currentUser]}).");
-            bool isAdmin = IsAdmin(currentUser, roles, userActive, userCount);
-            ShowMenu(isAdmin);
-            string choice = Console.ReadLine();
-            Console.WriteLine();
-
-            switch (choice)
+            if (running)
             {
-                case "1":
-                    PrintStudents(contracts, surnames, languages, levelIds, groups,
-                        startDates, paidMonths, scores, lvlIds, lvlNames, lvlCount, count);
-                    PrintGroupAverages(groups, scores, count);
-                    Pause();
-                    break;
-                case "2":
-                    AddStudent(isAdmin, contracts, surnames, languages, levelIds, groups,
-                        startDates, paidMonths, scores, lvlIds, lvlNames, lvlActive, lvlCount,
-                        ref count, ref nextId);
-                    Pause();
-                    break;
-                case "3":
-                    SearchStudents(contracts, surnames, languages, levelIds, groups,
-                        startDates, paidMonths, scores, lvlIds, lvlNames, lvlCount, count);
-                    Pause();
-                    break;
-                case "4":
-                    ChangeStudent(isAdmin, contracts, surnames, languages, levelIds, groups,
-                        startDates, paidMonths, scores, lvlIds, lvlNames, lvlActive, lvlCount,
-                        count);
-                    Pause();
-                    break;
-                case "5":DeleteStudent(isAdmin, contracts, surnames, languages, levelIds, groups,
-                        startDates, paidMonths, scores, ref count);
-                    Pause();
-                    break;
-                case "6":
-                    ShowPivot(levelIds, startDates, paidMonths, count, lvlIds, lvlNames, lvlCount);
-                    Pause();
-                    break;
-                case "7":
-                    if (RequireAdmin(isAdmin))
-                        SaveAll(contracts, surnames, languages, levelIds, groups,
-                            startDates, paidMonths, scores, count, lvlIds, lvlNames, lvlActive, lvlCount,
-                            userIds, logins, hashes, fullNames, roles, userActive, userCount);
-                    Pause();
-                    break;
-                case "8":
-                    if (RequireAdmin(isAdmin))
-                    {
-                        if (!File.Exists(PathTo("users.txt")) || !File.Exists(PathTo("records.txt"))
-                            || !File.Exists(PathTo("categories.txt")))
-                            Console.WriteLine("Потрібні всі три файли. Дані в пам’яті не змінено.");
-                        else if (LoadAll(contracts, surnames, languages, levelIds, groups,
-                            startDates, paidMonths, scores, ref count, ref nextId, lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId,
-                            userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId))
-                        {
-                            currentUser = -1;
-                            CreateFirstAdmin(userIds, logins, hashes, fullNames, roles,
-                                userActive, ref userCount, ref nextUserId);
-                            Console.WriteLine("Увійдіть повторно.");
-                        }
-                    }
-                    Pause();
-                    break;
-                case "9":
-                    ShowNotReady(isAdmin);
-                    Pause();
-                    break;
-                case "10":
-                    if (!RequireAdmin(isAdmin))
-                    {
+                Console.WriteLine($"Ви увійшли як {logins[currentUser]} ({roles[currentUser]}).");
+                bool isAdmin = IsAdmin(currentUser, roles, userActive, userCount);
+                ShowMenu(isAdmin);
+                string choice = Console.ReadLine();
+                Console.WriteLine();
+
+                switch (choice)
+                {
+                    case "1":
+                        PrintStudents(contracts, surnames, languages, levelIds, groups,
+                            startDates, paidMonths, scores, lvlIds, lvlNames, lvlCount, count);
+                        PrintGroupAverages(groups, scores, count);
                         Pause();
                         break;
-                    }
-                    FillSampleLevels(isAdmin, lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId);
-                    FillSampleData(isAdmin, contracts, surnames, languages, levelIds, groups,
-                        startDates, paidMonths, scores, ref count, ref nextId);
-                    Pause();
-                    break;
-                case "11":
-                    ShowSummary(isAdmin, contracts, surnames, groups, scores, count);
-                    Pause();
-                    break;
-                case "12":
-                    LevelsMenu(isAdmin, lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId);
-                    Pause();
-                    break;
-                case "13":
-                    ShowCodes(isAdmin);
-                    Pause();
-                    break;
-                case "14":
-                    ChangePassword(currentUser, hashes, userActive, userCount);
-                    Pause();
-                    break;
-                case "15":
-                    currentUser = -1;
-                    Console.Clear();
-                    break;
-                case "0":
-                    running = false;
-                    Console.WriteLine("До побачення.");
-                    break;
-                default:
-                    Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
-                    Pause();
-                    break;
+                    case "2":
+                        AddStudent(ref dirty, isAdmin, contracts, surnames, languages, levelIds, groups,
+                            startDates, paidMonths, scores, lvlIds, lvlNames, lvlActive, lvlCount,
+                            ref count, ref nextId);
+                        Pause();
+                        break;
+                    case "3":
+                        SearchStudents(contracts, surnames, languages, levelIds, groups,
+                            startDates, paidMonths, scores, lvlIds, lvlNames, lvlCount, count);
+                        Pause();
+                        break;
+                    case "4":
+                        ChangeStudent(ref dirty, isAdmin, contracts, surnames, languages, levelIds, groups,
+                            startDates, paidMonths, scores, lvlIds, lvlNames, lvlActive, lvlCount,
+                            count);
+                        Pause();
+                        break;
+                    case "5":
+                        DeleteStudent(ref dirty, isAdmin, contracts, surnames, languages, levelIds, groups,
+                            startDates, paidMonths, scores, ref count);
+                        Pause();
+                        break;
+                    case "6":
+                        ShowPivot(levelIds, startDates, paidMonths, count, lvlIds, lvlNames, lvlCount);
+                        Pause();
+                        break;
+                    case "7":
+                        if (RequireAdmin(isAdmin))
+                            if (SaveAll(contracts, surnames, languages, levelIds, groups,
+                                startDates, paidMonths, scores, count, lvlIds, lvlNames, lvlActive, lvlCount,
+                                userIds, logins, hashes, fullNames, roles, userActive, userCount)) dirty = false;
+                        Pause();
+                        break;
+                    case "8":
+                        if (RequireAdmin(isAdmin))
+                        {
+                            if (!File.Exists(PathTo("users.txt")) || !File.Exists(PathTo("records.txt"))
+                                || !File.Exists(PathTo("categories.txt")))
+                                Console.WriteLine("Потрібні всі три файли. Дані в пам’яті не змінено.");
+                            else if (dirty && ReadInt("Відкинути незбережені зміни? 1 - так, 0 - ні: ", 0, 1) == 0)
+                                Console.WriteLine("Завантаження скасовано.");
+                            else if (LoadAll(contracts, surnames, languages, levelIds, groups,
+                                startDates, paidMonths, scores, ref count, ref nextId, lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId,
+                                userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId))
+                            {
+                                dirty = false;
+                                currentUser = -1;
+                                CreateFirstAdmin(ref dirty, userIds, logins, hashes, fullNames, roles,
+                                    userActive, ref userCount, ref nextUserId);
+                                Console.WriteLine("Увійдіть повторно.");
+                            }
+                        }
+                        Pause();
+                        break;
+                    case "9":
+                        ShowNotReady(isAdmin);
+                        Pause();
+                        break;
+                    case "10":
+                        if (!RequireAdmin(isAdmin))
+                        {
+                            Pause();
+                            break;
+                        }
+                        FillSampleLevels(ref dirty, isAdmin, lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId);
+                        FillSampleData(ref dirty, isAdmin, contracts, surnames, languages, levelIds, groups,
+                            startDates, paidMonths, scores, ref count, ref nextId);
+                        Pause();
+                        break;
+                    case "11":
+                        ShowSummary(isAdmin, contracts, surnames, groups, scores, count);
+                        Pause();
+                        break;
+                    case "12":
+                        LevelsMenu(ref dirty, isAdmin, lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId);
+                        Pause();
+                        break;
+                    case "13":
+                        ShowCodes(isAdmin);
+                        Pause();
+                        break;
+                    case "14":
+                        ChangePassword(ref dirty, currentUser, hashes, userActive, userCount);
+                        Pause();
+                        break;
+                    case "15":
+                        currentUser = -1;
+                        Console.Clear();
+                        break;
+                    case "0":
+                        running = false;
+
+                        break;
+                    default:
+                        Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
+                        Pause();
+                        break;
+                }
             }
+
+            // Спільний вихід із меню входу та з основного меню.
+            if (!running && dirty)
+            {
+                int answer = ReadInt("Є незбережені зміни. 1 - зберегти, 2 - вийти без збереження, 0 - назад: ", 0, 2);
+                if (answer == 0) running = true;
+                if (answer == 1)
+                {
+                    if (SaveAll(contracts, surnames, languages, levelIds, groups,
+                        startDates, paidMonths, scores, count, lvlIds, lvlNames, lvlActive, lvlCount,
+                        userIds, logins, hashes, fullNames, roles, userActive, userCount)) dirty = false;
+                    else running = true;
+                }
+            }
+            if (!running) Console.WriteLine("До побачення.");
         }
     }
 
@@ -319,7 +344,7 @@ static DateTime ReadDate(string prompt)
 
 // Додає слухача: спершу збирає всі поля в локальні змінні, потім пише у масиви.
 // count і nextId передаються через ref, бо метод їх змінює
-    static void AddStudent(bool isAdmin, string[] contracts, string[] surnames, string[] languages,
+    static void AddStudent(ref bool dirty, bool isAdmin, string[] contracts, string[] surnames, string[] languages,
         int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
         double[] scores, int[] lvlIds, string[] lvlNames, bool[] lvlActive, int lvlCount,
         ref int count, ref int nextId)
@@ -357,13 +382,14 @@ static DateTime ReadDate(string prompt)
     paidMonths[count] = months;
     scores[count] = score;
     count++;
+    dirty = true;
     nextId++;
 
     Console.WriteLine($"Додано слухача, договір {contracts[count - 1]}.");
  }
 
 // Заповнює сховище 6 готовими записами без запитань
-static void FillSampleData(bool isAdmin, string[] contracts, string[] surnames, string[] languages,
+static void FillSampleData(ref bool dirty, bool isAdmin, string[] contracts, string[] surnames, string[] languages,
     int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
     double[] scores, ref int count, ref int nextId)
  {
@@ -399,6 +425,7 @@ static void FillSampleData(bool isAdmin, string[] contracts, string[] surnames, 
         paidMonths[count] = sMonths[i];
         scores[count] = sScores[i];
         count++;
+        dirty = true;
         nextId++;
         added++;
     }
@@ -622,7 +649,7 @@ static void SearchBySurname(string[] contracts, string[] surnames, string[] lang
  
  // Зміна запису за номером договору. Порожній Enter лишає поле як було,
 // номер договору не редагується
- static void ChangeStudent(bool isAdmin, string[] contracts, string[] surnames, string[] languages,
+ static void ChangeStudent(ref bool dirty, bool isAdmin, string[] contracts, string[] surnames, string[] languages,
      int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
      double[] scores, int[] lvlIds, string[] lvlNames, bool[] lvlActive, int lvlCount,  int count)    
  {
@@ -642,36 +669,45 @@ static void SearchBySurname(string[] contracts, string[] surnames, string[] lang
          return;
      }
 
+     bool edited = false;
      Console.WriteLine($"Зміна запису {contracts[index]}. Порожній Enter лишає поле як було.");
      if (ReadOptionalText($"Прізвище [{surnames[index]}]: ", 2, 40, 1, out string surname))
      {
+         if (surnames[index] != surname) edited = true;
          surnames[index] = surname;
      }
      if (ReadOptionalText($"Мова [{languages[index]}]: ", 2, 20, 1, out string language))
      {
+         if (languages[index] != language) edited = true;
          languages[index] = language;
      }
      if (ReadOptionalLevel(lvlIds, lvlNames, lvlActive, lvlCount, levelIds[index], out int levelId))
      {
+         if (levelIds[index] != levelId) edited = true;
          levelIds[index] = levelId;
      }
      if (ReadOptionalText($"Група [{groups[index]}]: ", 1, 10, 2, out string group))
      {
+         if (groups[index] != group.ToUpper()) edited = true;
          groups[index] = group.ToUpper();
      }
      if (ReadOptionalDate($"Дата початку [{startDates[index]:dd.MM.yyyy}]: ", out DateTime start))
      {
+         if (startDates[index] != start) edited = true;
          startDates[index] = start;
      }
      if (ReadOptionalInt($"Оплачено місяців (0-24) [{paidMonths[index]}]: ", 0, 24, out int months))
      {
+         if (paidMonths[index] != months) edited = true;
          paidMonths[index] = months;
      }
      if (ReadOptionalDouble($"Поточний бал (0-100) [{scores[index]:F1}]: ", 0, 100, out double score))
      {
+         if (scores[index] != score) edited = true;
          scores[index] = score;
      }
-     Console.WriteLine("Запис змінено.");
+     if (edited) dirty = true;
+     Console.WriteLine(edited ? "Запис змінено." : "Без змін.");
  }
  static bool ReadOptionalInt(string prompt, int min, int max, out int value)
  {
@@ -755,7 +791,7 @@ static bool ReadOptionalDate(string prompt, out DateTime value)
  }
 
 // Видалення за номером договору зі зсувом ВСІХ паралельних масивів
- static void DeleteStudent(bool isAdmin, string[] contracts, string[] surnames, string[] languages,
+ static void DeleteStudent(ref bool dirty, bool isAdmin, string[] contracts, string[] surnames, string[] languages,
      int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths,
      double[] scores, ref int count)
  {
@@ -795,6 +831,7 @@ static bool ReadOptionalDate(string prompt, out DateTime value)
          paidMonths[i] = paidMonths[i + 1];
          scores[i] = scores[i + 1];
      }
+     dirty = true;
      count--; // лічильник зменшуємо вже після зсуву
 
      Console.WriteLine($"Договір {contract} видалено. Лишилося записів: {count}.");
@@ -894,7 +931,7 @@ static void ShowSummary(bool isAdmin, string[] contracts, string[] surnames, str
     }
  }
 // Додає рівень у довідник: назва унікальна (без урахування регістру)
-static void AddLevel(bool isAdmin, int[] lvlIds, string[] lvlNames, bool[] lvlActive,
+static void AddLevel(ref bool dirty, bool isAdmin, int[] lvlIds, string[] lvlNames, bool[] lvlActive,
     ref int lvlCount, ref int nextLvlId)
  {
         if (!RequireAdmin(isAdmin))
@@ -918,6 +955,7 @@ static void AddLevel(bool isAdmin, int[] lvlIds, string[] lvlNames, bool[] lvlAc
     lvlNames[lvlCount] = name;
     lvlActive[lvlCount] = true;
     lvlCount++;
+    dirty = true;
     nextLvlId++;
     Console.WriteLine($"Додано рівень «{name}», код {lvlIds[lvlCount - 1]}.");
  }
@@ -940,7 +978,7 @@ static void PrintLevels(int[] lvlIds, string[] lvlNames, bool[] lvlActive, int l
  }
 
 // Пункт 12: довідник рівнів
-static void LevelsMenu(bool isAdmin, int[] lvlIds, string[] lvlNames, bool[] lvlActive,
+static void LevelsMenu(ref bool dirty, bool isAdmin, int[] lvlIds, string[] lvlNames, bool[] lvlActive,
     ref int lvlCount, ref int nextLvlId)
  {
         if (!RequireAdmin(isAdmin))
@@ -957,11 +995,11 @@ static void LevelsMenu(bool isAdmin, int[] lvlIds, string[] lvlNames, bool[] lvl
     }
     else if (mode == 2)
     {
-        AddLevel(isAdmin, lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId);
+        AddLevel(ref dirty, isAdmin, lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId);
     }
     else
     {
-        SwitchLevel(isAdmin, lvlIds, lvlNames, lvlActive, lvlCount);
+        SwitchLevel(ref dirty, isAdmin, lvlIds, lvlNames, lvlActive, lvlCount);
     }
  }
 
@@ -979,7 +1017,7 @@ static void LevelsMenu(bool isAdmin, int[] lvlIds, string[] lvlNames, bool[] lvl
  }
 
 // Вимикає або вмикає позицію (не видаляє!), щоб старі записи не втратили назву
- static void SwitchLevel(bool isAdmin, int[] lvlIds, string[] lvlNames, bool[] lvlActive, int lvlCount)
+ static void SwitchLevel(ref bool dirty, bool isAdmin, int[] lvlIds, string[] lvlNames, bool[] lvlActive, int lvlCount)
  {
         if (!RequireAdmin(isAdmin))
             return;
@@ -997,6 +1035,7 @@ static void LevelsMenu(bool isAdmin, int[] lvlIds, string[] lvlNames, bool[] lvl
          Console.WriteLine($"Рівня з кодом {id} немає.");
          return;
      }
+     dirty = true;
      lvlActive[index] = !lvlActive[index];
      string state = lvlActive[index] ? "увімкнено" : "вимкнено";
      Console.WriteLine($"Рівень «{lvlNames[index]}» {state}.");
@@ -1053,7 +1092,7 @@ static void LevelsMenu(bool isAdmin, int[] lvlIds, string[] lvlNames, bool[] lvl
  }
 
 // Заповнює довідник шістьма рівнями, якщо він порожній
- static void FillSampleLevels(bool isAdmin, int[] lvlIds, string[] lvlNames, bool[] lvlActive,
+ static void FillSampleLevels(ref bool dirty, bool isAdmin, int[] lvlIds, string[] lvlNames, bool[] lvlActive,
      ref int lvlCount, ref int nextLvlId)
  {
         if (!RequireAdmin(isAdmin))
@@ -1070,6 +1109,7 @@ static void LevelsMenu(bool isAdmin, int[] lvlIds, string[] lvlNames, bool[] lvl
          lvlNames[lvlCount] = names[i];
          lvlActive[lvlCount] = true;
          lvlCount++;
+         dirty = true;
          nextLvlId++;
      }
      Console.WriteLine($"Довідник заповнено: {names.Length} рівнів.");
@@ -1438,7 +1478,7 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
         }
     }
 
-    static void AddUser(string login, int hash, string fullName, string role,
+    static void AddUser(ref bool dirty, string login, int hash, string fullName, string role,
         int[] userIds, string[] logins, int[] hashes,
         string[] fullNames, string[] roles, bool[] userActive, ref int userCount, ref int nextUserId)
     {
@@ -1449,10 +1489,11 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
         roles[userCount] = role;
         userActive[userCount] = true;
         userCount++;
+        dirty = true;
         nextUserId++;
     }
 
-    static void CreateFirstAdmin(int[] userIds, string[] logins, int[] hashes,
+    static void CreateFirstAdmin(ref bool dirty, int[] userIds, string[] logins, int[] hashes,
         string[] fullNames, string[] roles, bool[] userActive, ref int userCount, ref int nextUserId)
     {
         if (userCount != 0)
@@ -1463,7 +1504,7 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
             string password = ReadPassword("Задайте пароль адміністратора: ");
             if (SymbolCount(password) >= 4)
             {
-                AddUser("admin", PasswordHash(password), "Адміністратор системи", "адміністратор",
+                AddUser(ref dirty, "admin", PasswordHash(password), "Адміністратор системи", "адміністратор",
                 userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId);
                 return;
             }
@@ -1493,7 +1534,7 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
         Console.WriteLine("Неправильний логін або пароль.");
         return -1;
     }
-    static void Register(int[] userIds, string[] logins, int[] hashes,
+    static void Register(ref bool dirty, int[] userIds, string[] logins, int[] hashes,
         string[] fullNames, string[] roles, bool[] userActive, ref int userCount, ref int nextUserId)
     {
         if (userCount == userIds.Length)
@@ -1531,7 +1572,7 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
         }
         string name = ReadText("Прізвище та ім'я: ", 2, 40, 1);
         // Під час реєстрації роль задає програма.
-        AddUser(login, PasswordHash(password), name, "користувач",
+        AddUser(ref dirty, login, PasswordHash(password), name, "користувач",
                 userIds, logins, hashes, fullNames, roles, userActive, ref userCount, ref nextUserId);
         Console.WriteLine($"Користувача {login} створено.");
     }
@@ -1550,7 +1591,7 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
         return false;
     }
 
-    static void ChangePassword(int currentUser, int[] hashes, bool[] userActive, int userCount)
+    static void ChangePassword(ref bool dirty, int currentUser, int[] hashes, bool[] userActive, int userCount)
     {
         if (currentUser < 0 || currentUser >= userCount || !userActive[currentUser])
         {
@@ -1575,7 +1616,9 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
             Console.WriteLine("Нові паролі не збігаються.");
             return;
         }
-        hashes[currentUser] = PasswordHash(password);
+        int newHash = PasswordHash(password);
+        if (hashes[currentUser] != newHash) dirty = true;
+        hashes[currentUser] = newHash;
         Console.WriteLine("Пароль змінено.");
     }
 
