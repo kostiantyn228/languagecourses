@@ -143,7 +143,8 @@ internal class Program
                         Pause();
                         break;
                     case "9":
-                        ShowNotReady(isAdmin);
+                        ExportCsv(isAdmin, contracts, surnames, languages, levelIds, groups,
+                            startDates, paidMonths, scores, count);
                         Pause();
                         break;
                     case "10":
@@ -365,7 +366,7 @@ static DateTime ReadDate(string prompt)
     }
 
     string surname = ReadText("Прізвище: ", 2, 40, 1);
-    string language = ReadText("Мова: ", 2, 20, 1);
+    string language = ReadText("Мова (можна дві через ;): ", 2, 40, 3);
     int levelId = ChooseLevel(lvlIds, lvlNames, lvlActive, lvlCount);
     string group = ReadText("Група: ", 1, 10, 2).ToUpper(); // щоб «en-1» і «EN-1» були однією групою
     DateTime start = ReadDate("Дата початку (дд.мм.рррр): ");
@@ -676,7 +677,7 @@ static void SearchBySurname(string[] contracts, string[] surnames, string[] lang
          if (surnames[index] != surname) edited = true;
          surnames[index] = surname;
      }
-     if (ReadOptionalText($"Мова [{languages[index]}]: ", 2, 20, 1, out string language))
+     if (ReadOptionalText($"Мова [{languages[index]}]: ", 2, 40, 3, out string language))
      {
          if (languages[index] != language) edited = true;
          languages[index] = language;
@@ -1306,7 +1307,14 @@ static void ShowPivot(int[] levelIds, DateTime[] startDates, int[] paidMonths, i
      {
          return $"Помилка: не більше {maxLength} символів.";
      }
-     if (kind == 1 && !LooksLikeName(value))
+     if (kind == 3)
+        {
+            string[] names = value.Split(';');
+            if (names.Length > 2) return "Допускається одна або дві мови.";
+            for (int i = 0; i < names.Length; i++)
+                if (!LooksLikeName(names[i].Trim())) return "Перевірте назву мови.";
+        }
+        if (kind == 1 && !LooksLikeName(value))
      {
          return "Помилка: лише літери, пробіли, дефіси й апострофи (щонайменше дві літери).";
      }
@@ -1748,7 +1756,7 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
         if (!p[0].StartsWith("Д-") || !ValidId(p[0].Substring(2), out id)
             || p[0] != MakeContract(id)) return "неправильний номер договору";
         if (CheckText(p[1], 2, 40, 1) != "") return "неправильне прізвище";
-        if (CheckText(p[2], 2, 20, 1) != "") return "неправильна мова";
+        if (CheckText(p[2], 2, 40, 3) != "") return "неправильна мова";
         if (!int.TryParse(p[3], out level) || LevelIndex(lvlIds, lvlCount, level) < 0)
             return "невідомий код рівня";
         if (CheckText(p[4], 1, 10, 2) != "") return "неправильна група";
@@ -1866,5 +1874,65 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
             Console.WriteLine($"Не вдалося завантажити: {e.Message}");
         }
         return false;
+    }
+
+    const char Separator = ';';
+
+    static string Escape(string value)
+    {
+        // Спочатку подвоюємо внутрішні лапки, потім додаємо зовнішні.
+        if (value.Contains(Separator) || value.Contains('"')
+            || value.Contains('\n') || value.Contains('\r'))
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
+        return value;
+    }
+
+    static string CsvHeader()
+    {
+        return string.Join(Separator, "Договір", "Прізвище", "Мова", "Код рівня",
+            "Група", "Дата початку", "Оплачено місяців", "Бал");
+    }
+
+    static void ExportCsv(bool isAdmin, string[] contracts, string[] surnames,
+        string[] languages, int[] levelIds, string[] groups, DateTime[] startDates,
+        int[] paidMonths, double[] scores, int count)
+    {
+        if (!RequireAdmin(isAdmin)) return;
+        string path = PathTo("records.csv");
+        string[] lines = new string[count + 1];
+        lines[0] = CsvHeader();
+        for (int i = 0; i < count; i++)
+        {
+            lines[i + 1] = string.Join(Separator, Escape(contracts[i]), Escape(surnames[i]),
+                Escape(languages[i]), levelIds[i].ToString(), Escape(groups[i]),
+                startDates[i].ToString("dd.MM.yyyy", CultureInfo.InvariantCulture),
+                paidMonths[i].ToString(), scores[i].ToString(CultureInfo.InvariantCulture));
+        }
+        try
+        {
+            File.WriteAllLines(path, lines, Encoding.UTF8);
+            Console.WriteLine($"Експортовано записів: {count}. Файл: {path}");
+        }
+        catch (DirectoryNotFoundException)
+        {
+            Console.WriteLine("Папку для експорту не знайдено.");
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Console.WriteLine("Немає прав на запис CSV.");
+        }
+        catch (IOException e)
+        {
+            CsvError(e);
+        }
+    }
+
+    static void CsvError(IOException e)
+    {
+        int code = e.HResult & 65535;
+        if (code == 32 || code == 33)
+            Console.WriteLine("Файл зайнятий іншою програмою. Закрийте його й повторіть.");
+        else
+            Console.WriteLine($"Помилка роботи з CSV: {e.Message}");
     }
 }
