@@ -143,8 +143,16 @@ internal class Program
                         Pause();
                         break;
                     case "9":
-                        ExportCsv(isAdmin, contracts, surnames, languages, levelIds, groups,
-                            startDates, paidMonths, scores, count);
+                        if (RequireAdmin(isAdmin))
+                        {
+                            int csv = ReadInt("CSV: 1 - експорт, 2 - імпорт, 0 - назад: ", 0, 2);
+                            if (csv == 1)
+                                ExportCsv(isAdmin, contracts, surnames, languages, levelIds, groups,
+                                    startDates, paidMonths, scores, count);
+                            else if (csv == 2)
+                                ImportCsv(isAdmin, contracts, surnames, languages, levelIds, groups,
+                                    startDates, paidMonths, scores, lvlIds, lvlCount, ref count, ref nextId, ref dirty);
+                        }
                         Pause();
                         break;
                     case "10":
@@ -219,7 +227,7 @@ internal class Program
         Console.WriteLine("5 - видалити запис");
         Console.WriteLine("7 - зберегти у файл");
         Console.WriteLine("8 - завантажити з файлу");
-        Console.WriteLine("9 - експорт у CSV");
+        Console.WriteLine("9 - експорт та імпорт CSV");
         Console.WriteLine("10 - заповнити тестовими даними");
         Console.WriteLine("11 - підсумки");
         Console.WriteLine("12 - довідник рівнів");
@@ -236,14 +244,6 @@ internal class Program
         Console.WriteLine("\nНатисніть будь-яку клавішу...");
         Console.ReadKey(true);
         Console.Clear();
-    }
-
-    static void ShowNotReady(bool isAdmin)
-    {
-        if (!RequireAdmin(isAdmin))
-            return;
-
-        Console.WriteLine("Поки не зроблено.");
     }
 
     static int ReadInt(string prompt, int min, int max)
@@ -1426,9 +1426,8 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
     static void ShowCodes(bool isAdmin)
  {
         if (!RequireAdmin(isAdmin))
-            return;
-
-     Console.Write("Введіть рядок: ");
+            return; 
+        Console.Write("Введіть рядок: ");
      string text = Console.ReadLine() ?? "";
      Console.WriteLine("Символ    Код        Unicode    Байтів UTF-8");
      for (int i = 0; i < text.Length; i++)
@@ -1448,8 +1447,8 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
      static int PasswordHash(string password)
     {
         // Навчальний відбиток залежить від порядку символів.
-        int hash = 7;
-        for (int i = 0; i < password.Length; i++)
+        int hash = 7; 
+        for (int i = 0; i < password.Length; i++) 
             hash = unchecked(hash * 31 + (int)password[i]);
         return hash;
     }
@@ -1934,5 +1933,130 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
             Console.WriteLine("Файл зайнятий іншою програмою. Закрийте його й повторіть.");
         else
             Console.WriteLine($"Помилка роботи з CSV: {e.Message}");
+    }
+
+    // Зчитуємо рівно вісім полів. Усередині лапок роздільник є частиною тексту.
+    static string SplitCsv(string line, string[] fields)
+    {
+        int column = 0;
+        string value = "";
+        bool quoted = false;
+        bool closed = false;
+        for (int i = 0; i < line.Length; i++)
+        {
+            char c = line[i];
+            if (quoted)
+            {
+                if (c != '"') value += c;
+                else if (i + 1 < line.Length && line[i + 1] == '"')
+                {
+                    value += '"';
+                    i++;
+                }
+                else
+                {
+                    quoted = false;
+                    closed = true;
+                }
+            }
+            else if (c == Separator)
+            {
+                if (column >= fields.Length - 1) return "забагато полів";
+                fields[column++] = value;
+                value = "";
+                closed = false;
+            }
+            else if (closed) return "текст після лапок";
+            else if (c == '"')
+            {
+                if (value != "") return "зайві лапки";
+                quoted = true;
+            }
+            else value += c;
+        }
+        if (quoted) return "незакриті лапки";
+        if (column != fields.Length - 1) return $"полів {column + 1} замість 8";
+        fields[column] = value;
+        return "";
+    }
+
+    static void ImportCsv(bool isAdmin, string[] contracts, string[] surnames, string[] languages,
+        int[] levelIds, string[] groups, DateTime[] startDates, int[] paidMonths, double[] scores,
+        int[] lvlIds, int lvlCount, ref int count, ref int nextId, ref bool dirty)
+    {
+        if (!RequireAdmin(isAdmin)) return;
+        Console.Write("Шлях до CSV (Enter - records.csv): ");
+        string name = (Console.ReadLine() ?? "").Trim().Trim('"');
+        string path = PathTo(name == "" ? "records.csv" : name);
+        int mode = ReadInt("1 - додати, 0 - скасувати: ", 0, 1);
+        if (mode == 0) return;
+        string[] lines;
+        try
+        {
+            lines = File.ReadAllLines(path, Encoding.UTF8);
+        }
+        catch (FileNotFoundException)
+        {
+            Console.WriteLine("Файл CSV не знайдено.");
+            return;
+        }
+        catch (DirectoryNotFoundException)
+        {
+            Console.WriteLine("Папку з CSV не знайдено.");
+            return;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Console.WriteLine("Немає прав на читання CSV.");
+            return;
+        }
+        catch (IOException e)
+        {
+            CsvError(e);
+            return;
+        }
+
+        int read = 0, accepted = 0;
+        bool first = true;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            if (lines[i].Trim() == "") continue;
+            string[] p = new string[8];
+            string error = SplitCsv(lines[i], p);
+            // Перший запис файлу без заголовка також має пройти перевірку.
+            if (first)
+            {
+                first = false;
+                if (error == "" && string.Join(Separator, p) == CsvHeader()) continue;
+            }
+            read++;
+            int id = 0, level = 0, months = 0;
+            DateTime date = DateTime.MinValue;
+            double score = 0;
+            if (error == "")
+                error = StudentError(p, lvlIds, lvlCount, out id, out level, out date, out months, out score);
+            if (error == "" && FindIndexByContract(contracts, count, p[0]) >= 0)
+                error = "повтор договору";
+            if (error == "" && count == contracts.Length)
+                error = "немає місця";
+            if (error != "")
+            {
+                Console.WriteLine($"Рядок {i + 1}: {error}.");
+                continue;
+            }
+            contracts[count] = p[0];
+            surnames[count] = p[1];
+            languages[count] = p[2];
+            levelIds[count] = level;
+            groups[count] = p[4].ToUpper();
+            startDates[count] = date;
+            paidMonths[count] = months;
+            scores[count] = score;
+            count++;
+            accepted++;
+            nextId = Math.Max(nextId, id + 1);
+            dirty = true;
+        }
+        Console.WriteLine($"Прочитано: {read}. Прийнято: {accepted}. Відкинуто: {read - accepted}.");
     }
 }
