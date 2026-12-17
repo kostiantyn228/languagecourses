@@ -222,16 +222,16 @@ internal class Program
         Console.WriteLine("6 - зведена таблиця");
         if (isAdmin)
         {
-        Console.WriteLine("2 - додати запис");
-        Console.WriteLine("4 - змінити запис");
-        Console.WriteLine("5 - видалити запис");
-        Console.WriteLine("7 - зберегти у файл");
-        Console.WriteLine("8 - завантажити з файлу");
-        Console.WriteLine("9 - експорт та імпорт CSV");
-        Console.WriteLine("10 - заповнити тестовими даними");
-        Console.WriteLine("11 - підсумки");
-        Console.WriteLine("12 - довідник рівнів");
-        Console.WriteLine("13 - коди символів і розмір UTF-8");
+            Console.WriteLine("2 - додати запис");
+            Console.WriteLine("4 - змінити запис");
+            Console.WriteLine("5 - видалити запис");
+            Console.WriteLine("7 - зберегти у файл");
+            Console.WriteLine("8 - завантажити з файлу");
+            Console.WriteLine("9 - експорт та імпорт CSV");
+            Console.WriteLine("10 - заповнити тестовими даними");
+            Console.WriteLine("11 - підсумки");
+            Console.WriteLine("12 - довідник рівнів");
+            Console.WriteLine("13 - коди символів і розмір UTF-8");
         }
         Console.WriteLine("14 - змінити пароль");
         Console.WriteLine("15 - вийти з акаунта");
@@ -353,40 +353,40 @@ static DateTime ReadDate(string prompt)
         if (!RequireAdmin(isAdmin))
             return;
 
-    // contracts.Length - це і є Capacity
-    if (count == contracts.Length)
-    {
-        Console.WriteLine("Сховище заповнене, видаліть щось зайве.");
-        return;
-    }
-    if (CountActive(lvlActive, lvlCount) == 0)
-    {
-        Console.WriteLine("У довіднику немає активних рівнів. Спершу додайте їх (пункт 12).");
-        return;
-    }
+        // contracts.Length - це і є Capacity
+        if (count == contracts.Length)
+        {
+            Console.WriteLine("Сховище заповнене, видаліть щось зайве.");
+            return;
+        }
+        if (CountActive(lvlActive, lvlCount) == 0)
+        {
+            Console.WriteLine("У довіднику немає активних рівнів. Спершу додайте їх (пункт 12).");
+            return;
+        }
 
-    string surname = ReadText("Прізвище: ", 2, 40, 1);
-    string language = ReadText("Мова (можна дві через ;): ", 2, 40, 3);
-    int levelId = ChooseLevel(lvlIds, lvlNames, lvlActive, lvlCount);
-    string group = ReadText("Група: ", 1, 10, 2).ToUpper(); // щоб «en-1» і «EN-1» були однією групою
-    DateTime start = ReadDate("Дата початку (дд.мм.рррр): ");
-    int months = ReadInt("Оплачено місяців (0-24): ", 0, 24);
-    double score = ReadDouble("Поточний бал (0-100): ", 0, 100);
+        string surname = ReadText("Прізвище: ", 2, 40, 1);
+        string language = ReadText("Мова (можна дві через ;): ", 2, 40, 3);
+        int levelId = ChooseLevel(lvlIds, lvlNames, lvlActive, lvlCount);
+        string group = ReadText("Група: ", 1, 10, 2).ToUpper(); // щоб «en-1» і «EN-1» були однією групою
+        DateTime start = ReadDate("Дата початку (дд.мм.рррр): ");
+        int months = ReadInt("Оплачено місяців (0-24): ", 0, 24);
+        double score = ReadDouble("Поточний бал (0-100): ", 0, 100);
 
-    // усі масиви заповнюються тут, під одним індексом
-    contracts[count] = "Д-" + nextId.ToString("D3"); // номер призначає програма
-    surnames[count] = surname;
-    languages[count] = language;
-    levelIds[count] = levelId;
-    groups[count] = group;
-    startDates[count] = start;
-    paidMonths[count] = months;
-    scores[count] = score;
-    count++;
-    dirty = true;
-    nextId++;
+        // усі масиви заповнюються тут, під одним індексом
+        contracts[count] = "Д-" + nextId.ToString("D3"); // номер призначає програма
+        surnames[count] = surname;
+        languages[count] = language;
+        levelIds[count] = levelId;
+        groups[count] = group;
+        startDates[count] = start;
+        paidMonths[count] = months;
+        scores[count] = score;
+        count++;
+        dirty = true;
+        nextId++;
 
-    Console.WriteLine($"Додано слухача, договір {contracts[count - 1]}.");
+        Console.WriteLine($"Додано слухача, договір {contracts[count - 1]}.");
  }
 
 // Заповнює сховище 6 готовими записами без запитань
@@ -397,40 +397,40 @@ static void FillSampleData(ref bool dirty, bool isAdmin, string[] contracts, str
         if (!RequireAdmin(isAdmin))
             return;
 
-    string[] sSurnames = { "Коваленко", "Шевченко", "Бондаренко", "Мельник", "Ткаченко", "Кравчук" };
-    string[] sLanguages = { "англійська", "англійська", "німецька", "німецька", "польська", "англійська" };
-    int[] sLevels = { 2, 2, 3, 3, 1, 4 };
-    string[] sGroups = { "EN-1", "EN-1", "DE-1", "DE-1", "PL-1", "EN-2" };
-    DateTime[] sDates =
-    {
-        new DateTime(2026, 9, 1), new DateTime(2026, 9, 1), new DateTime(2026, 9, 15),
-        new DateTime(2026, 9, 15), new DateTime(2026, 10, 1), new DateTime(2026, 10, 10)
-    };
-    int[] sMonths = { 3, 3, 6, 4, 2, 5 };
-    double[] sScores = { 85.5, 72, 90, 64.5, 78, 55 };
+        string[] sSurnames = { "Коваленко", "Шевченко", "Бондаренко", "Мельник", "Ткаченко", "Кравчук" };
+        string[] sLanguages = { "англійська", "англійська", "німецька", "німецька", "польська", "англійська" };
+        int[] sLevels = { 2, 2, 3, 3, 1, 4 };
+        string[] sGroups = { "EN-1", "EN-1", "DE-1", "DE-1", "PL-1", "EN-2" };
+        DateTime[] sDates =
+        [
+            new DateTime(2026, 9, 1), new DateTime(2026, 9, 1), new DateTime(2026, 9, 15),
+            new DateTime(2026, 9, 15), new DateTime(2026, 10, 1), new DateTime(2026, 10, 10)
+        ];
+        int[] sMonths = { 3, 3, 6, 4, 2, 5 };
+        double[] sScores = { 85.5, 72, 90, 64.5, 78, 55 };
 
-    int added = 0;
-    for (int i = 0; i < sSurnames.Length; i++)
-    {
-        if (count == contracts.Length)
+        int added = 0;
+        for (int i = 0; i < sSurnames.Length; i++)
         {
-            Console.WriteLine("Сховище заповнене, решту не додано.");
-            break;
+            if (count == contracts.Length)
+            {
+                Console.WriteLine("Сховище заповнене, решту не додано.");
+                break;
+            }
+            contracts[count] = "Д-" + nextId.ToString("D3");
+            surnames[count] = sSurnames[i];
+            languages[count] = sLanguages[i];
+            levelIds[count] = sLevels[i];
+            groups[count] = sGroups[i];
+            startDates[count] = sDates[i];
+            paidMonths[count] = sMonths[i];
+            scores[count] = sScores[i];
+            count++;
+            dirty = true;
+            nextId++;
+            added++;
         }
-        contracts[count] = "Д-" + nextId.ToString("D3");
-        surnames[count] = sSurnames[i];
-        languages[count] = sLanguages[i];
-        levelIds[count] = sLevels[i];
-        groups[count] = sGroups[i];
-        startDates[count] = sDates[i];
-        paidMonths[count] = sMonths[i];
-        scores[count] = sScores[i];
-        count++;
-        dirty = true;
-        nextId++;
-        added++;
-    }
-    Console.WriteLine($"Додано тестових записів: {added}."); 
+        Console.WriteLine($"Додано тестових записів: {added}."); 
  }
 // Середній бал однієї групи. Повертає число, нічого не виводить.
 // Порожня група або порожнє сховище: 0, ділення на нуль немає
@@ -656,59 +656,58 @@ static void SearchBySurname(string[] contracts, string[] surnames, string[] lang
  {
         if (!RequireAdmin(isAdmin))
             return;
+        if (count == 0)
+        {
+            Console.WriteLine("Сховище порожнє.");
+            return;
+        }
+        int id = ReadInt("Номер договору (число, наприклад 1 для Д-001): ", 1, int.MaxValue);
+        int index = FindIndexByContract(contracts, count, MakeContract(id));
+        if (index == -1)
+        {
+            Console.WriteLine($"Договору {MakeContract(id)} немає.");
+            return;
+        }
 
-     if (count == 0)
-     {
-         Console.WriteLine("Сховище порожнє.");
-         return;
-     }
-     int id = ReadInt("Номер договору (число, наприклад 1 для Д-001): ", 1, int.MaxValue);
-     int index = FindIndexByContract(contracts, count, MakeContract(id));
-     if (index == -1)
-     {
-         Console.WriteLine($"Договору {MakeContract(id)} немає.");
-         return;
-     }
-
-     bool edited = false;
-     Console.WriteLine($"Зміна запису {contracts[index]}. Порожній Enter лишає поле як було.");
-     if (ReadOptionalText($"Прізвище [{surnames[index]}]: ", 2, 40, 1, out string surname))
-     {
-         if (surnames[index] != surname) edited = true;
-         surnames[index] = surname;
-     }
-     if (ReadOptionalText($"Мова [{languages[index]}]: ", 2, 40, 3, out string language))
-     {
-         if (languages[index] != language) edited = true;
-         languages[index] = language;
-     }
-     if (ReadOptionalLevel(lvlIds, lvlNames, lvlActive, lvlCount, levelIds[index], out int levelId))
-     {
-         if (levelIds[index] != levelId) edited = true;
-         levelIds[index] = levelId;
-     }
-     if (ReadOptionalText($"Група [{groups[index]}]: ", 1, 10, 2, out string group))
-     {
-         if (groups[index] != group.ToUpper()) edited = true;
-         groups[index] = group.ToUpper();
-     }
-     if (ReadOptionalDate($"Дата початку [{startDates[index]:dd.MM.yyyy}]: ", out DateTime start))
-     {
-         if (startDates[index] != start) edited = true;
-         startDates[index] = start;
-     }
-     if (ReadOptionalInt($"Оплачено місяців (0-24) [{paidMonths[index]}]: ", 0, 24, out int months))
-     {
-         if (paidMonths[index] != months) edited = true;
-         paidMonths[index] = months;
-     }
-     if (ReadOptionalDouble($"Поточний бал (0-100) [{scores[index]:F1}]: ", 0, 100, out double score))
-     {
-         if (scores[index] != score) edited = true;
-         scores[index] = score;
-     }
-     if (edited) dirty = true;
-     Console.WriteLine(edited ? "Запис змінено." : "Без змін.");
+        bool edited = false;
+        Console.WriteLine($"Зміна запису {contracts[index]}. Порожній Enter лишає поле як було.");
+        if (ReadOptionalText($"Прізвище [{surnames[index]}]: ", 2, 40, 1, out string surname))
+        {
+            if (surnames[index] != surname) edited = true;
+            surnames[index] = surname;
+        }
+        if (ReadOptionalText($"Мова [{languages[index]}]: ", 2, 40, 3, out string language))
+        {
+            if (languages[index] != language) edited = true;
+            languages[index] = language;
+        }
+        if (ReadOptionalLevel(lvlIds, lvlNames, lvlActive, lvlCount, levelIds[index], out int levelId))
+        {
+            if (levelIds[index] != levelId) edited = true;
+            levelIds[index] = levelId;
+        }
+        if (ReadOptionalText($"Група [{groups[index]}]: ", 1, 10, 2, out string group))
+        {
+            if (groups[index] != group.ToUpper()) edited = true;
+            groups[index] = group.ToUpper();
+        }
+        if (ReadOptionalDate($"Дата початку [{startDates[index]:dd.MM.yyyy}]: ", out DateTime start))
+        {
+            if (startDates[index] != start) edited = true;
+            startDates[index] = start;
+        }
+        if (ReadOptionalInt($"Оплачено місяців (0-24) [{paidMonths[index]}]: ", 0, 24, out int months))
+        {
+            if (paidMonths[index] != months) edited = true;
+            paidMonths[index] = months;
+        }
+        if (ReadOptionalDouble($"Поточний бал (0-100) [{scores[index]:F1}]: ", 0, 100, out double score))
+        {
+            if (scores[index] != score) edited = true;
+            scores[index] = score;
+        }
+        if (edited) dirty = true;
+        Console.WriteLine(edited ? "Запис змінено." : "Без змін.");
  }
  static bool ReadOptionalInt(string prompt, int min, int max, out int value)
  {
@@ -799,43 +798,43 @@ static bool ReadOptionalDate(string prompt, out DateTime value)
         if (!RequireAdmin(isAdmin))
             return;
 
-     if (count == 0)
-     {
-         Console.WriteLine("Сховище порожнє.");
-         return;
-     }
-     int id = ReadInt("Номер договору (число, наприклад 1 для Д-001): ", 1, int.MaxValue);
-     string contract = MakeContract(id);
-     int index = FindIndexByContract(contracts, count, contract);
-     if (index == -1)
-     {
-         Console.WriteLine($"Договору {contract} немає.");
-         return;
-     }
-     Console.Write($"Видалити договір {contract} ({surnames[index]})? (так/ні): ");
-     string answer = Console.ReadLine();
-     if (answer == null || answer.Trim().ToLower() != "так")
-     {
-         Console.WriteLine("Скасовано.");
-         return;
-     }
+        if (count == 0)
+        {
+            Console.WriteLine("Сховище порожнє.");
+            return;
+        }
+        int id = ReadInt("Номер договору (число, наприклад 1 для Д-001): ", 1, int.MaxValue);
+        string contract = MakeContract(id);
+        int index = FindIndexByContract(contracts, count, contract);
+        if (index == -1)
+        {
+            Console.WriteLine($"Договору {contract} немає.");
+            return;
+        }
+        Console.Write($"Видалити договір {contract} ({surnames[index]})? (так/ні): ");
+        string answer = Console.ReadLine();
+        if (answer == null || answer.Trim().ToLower() != "так")
+        {
+            Console.WriteLine("Скасовано.");
+            return;
+        }
 
-     // цикл до count - 1, бо на кожному витку береться i + 1
-     for (int i = index; i < count - 1; i++)
-     {
-         contracts[i] = contracts[i + 1];
-         surnames[i] = surnames[i + 1];
-         languages[i] = languages[i + 1];
-         levelIds[i] = levelIds[i + 1];
-         groups[i] = groups[i + 1];
-         startDates[i] = startDates[i + 1];
-         paidMonths[i] = paidMonths[i + 1];
-         scores[i] = scores[i + 1];
-     }
-     dirty = true;
-     count--; // лічильник зменшуємо вже після зсуву
+        // цикл до count - 1, бо на кожному витку береться i + 1
+        for (int i = index; i < count - 1; i++)
+        {
+            contracts[i] = contracts[i + 1];
+            surnames[i] = surnames[i + 1];
+            languages[i] = languages[i + 1];
+            levelIds[i] = levelIds[i + 1];
+            groups[i] = groups[i + 1];
+            startDates[i] = startDates[i + 1];
+            paidMonths[i] = paidMonths[i + 1];
+            scores[i] = scores[i + 1];
+        }
+        dirty = true;
+        count--; // лічильник зменшуємо вже після зсуву
 
-     Console.WriteLine($"Договір {contract} видалено. Лишилося записів: {count}.");
+        Console.WriteLine($"Договір {contract} видалено. Лишилося записів: {count}.");
  }
  
 // Усі підсумки за один прохід. Скалярні величини віддаються через out,
@@ -906,30 +905,30 @@ static void ShowSummary(bool isAdmin, string[] contracts, string[] surnames, str
         if (!RequireAdmin(isAdmin))
             return;
 
-    if (count == 0)
-    {
-        Console.WriteLine("Сховище порожнє, підсумків немає.");
-        return;
-    }
-    // робочі масиви для підсумків по групах
-    string[] groupNames = new string[groups.Length];
-    double[] groupSums = new double[groups.Length];
-    int[] groupCounts = new int[groups.Length];
+        if (count == 0)
+        {
+            Console.WriteLine("Сховище порожнє, підсумків немає.");
+            return;
+        }
+        // робочі масиви для підсумків по групах
+        string[] groupNames = new string[groups.Length];
+        double[] groupSums = new double[groups.Length];
+        int[] groupCounts = new int[groups.Length];
 
-    Summary(scores, groups, count, out int total, out double average,
-        out double max, out int maxIndex, out double min, out int minIndex,
-        groupNames, groupSums, groupCounts, out int groupTotal);
+        Summary(scores, groups, count, out int total, out double average,
+            out double max, out int maxIndex, out double min, out int minIndex,
+            groupNames, groupSums, groupCounts, out int groupTotal);
 
-    Console.WriteLine($"Записів: {total}");
-    Console.WriteLine($"Середній бал: {average:F2}");
-    Console.WriteLine($"Найбільший бал: {max:F1} ({contracts[maxIndex]}, {surnames[maxIndex]})");
-    Console.WriteLine($"Найменший бал: {min:F1} ({contracts[minIndex]}, {surnames[minIndex]})");
+        Console.WriteLine($"Записів: {total}");
+        Console.WriteLine($"Середній бал: {average:F2}");
+        Console.WriteLine($"Найбільший бал: {max:F1} ({contracts[maxIndex]}, {surnames[maxIndex]})");
+        Console.WriteLine($"Найменший бал: {min:F1} ({contracts[minIndex]}, {surnames[minIndex]})");
 
-    Console.WriteLine("\nСередній бал по групах:");
-    for (int k = 0; k < groupTotal; k++)
-    {
-        Console.WriteLine($"  {groupNames[k],-8}{groupSums[k] / groupCounts[k],8:F2}  (слухачів: {groupCounts[k]})");
-    }
+        Console.WriteLine("\nСередній бал по групах:");
+        for (int k = 0; k < groupTotal; k++)
+        {
+            Console.WriteLine($"  {groupNames[k],-8}{groupSums[k] / groupCounts[k],8:F2}  (слухачів: {groupCounts[k]})");
+        }
  }
 // Додає рівень у довідник: назва унікальна (без урахування регістру)
 static void AddLevel(ref bool dirty, bool isAdmin, int[] lvlIds, string[] lvlNames, bool[] lvlActive,
@@ -938,27 +937,27 @@ static void AddLevel(ref bool dirty, bool isAdmin, int[] lvlIds, string[] lvlNam
         if (!RequireAdmin(isAdmin))
             return;
 
-    if (lvlCount == lvlIds.Length)
-    {
-        Console.WriteLine("Довідник заповнений.");
-        return;
-    }
-    string name = ReadText("Назва рівня (наприклад, A1): ", 2, 12, 2);
-    for (int i = 0; i < lvlCount; i++)
-    {
-        if (lvlNames[i].ToLower() == name.ToLower())
+        if (lvlCount == lvlIds.Length)
         {
-            Console.WriteLine("Такий рівень уже є.");
+            Console.WriteLine("Довідник заповнений.");
             return;
         }
-    }
-    lvlIds[lvlCount] = nextLvlId;
-    lvlNames[lvlCount] = name;
-    lvlActive[lvlCount] = true;
-    lvlCount++;
-    dirty = true;
-    nextLvlId++;
-    Console.WriteLine($"Додано рівень «{name}», код {lvlIds[lvlCount - 1]}.");
+        string name = ReadText("Назва рівня (наприклад, A1): ", 2, 12, 2);
+        for (int i = 0; i < lvlCount; i++)
+        {
+            if (lvlNames[i].ToLower() == name.ToLower())
+            {
+                Console.WriteLine("Такий рівень уже є.");
+                return;
+            }
+        }
+        lvlIds[lvlCount] = nextLvlId;
+        lvlNames[lvlCount] = name;
+        lvlActive[lvlCount] = true;
+        lvlCount++;
+        dirty = true;
+        nextLvlId++;
+        Console.WriteLine($"Додано рівень «{name}», код {lvlIds[lvlCount - 1]}.");
  }
 
 // Виводить усі позиції довідника з позначкою активності
@@ -985,23 +984,23 @@ static void LevelsMenu(ref bool dirty, bool isAdmin, int[] lvlIds, string[] lvlN
         if (!RequireAdmin(isAdmin))
             return;
 
-    Console.WriteLine("Довідник рівнів:");
-    Console.WriteLine("1 - переглянути");
-    Console.WriteLine("2 - додати рівень");
-    Console.WriteLine("3 - вимкнути або увімкнути рівень");
-    int mode = ReadInt("Дія (1-3): ", 1, 3);
-    if (mode == 1)
-    {
-        PrintLevels(lvlIds, lvlNames, lvlActive, lvlCount);
-    }
-    else if (mode == 2)
-    {
-        AddLevel(ref dirty, isAdmin, lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId);
-    }
-    else
-    {
-        SwitchLevel(ref dirty, isAdmin, lvlIds, lvlNames, lvlActive, lvlCount);
-    }
+        Console.WriteLine("Довідник рівнів:");
+        Console.WriteLine("1 - переглянути");
+        Console.WriteLine("2 - додати рівень");
+        Console.WriteLine("3 - вимкнути або увімкнути рівень");
+        int mode = ReadInt("Дія (1-3): ", 1, 3);
+        if (mode == 1)
+        {
+            PrintLevels(lvlIds, lvlNames, lvlActive, lvlCount);
+        }
+        else if (mode == 2)
+        {
+            AddLevel(ref dirty, isAdmin, lvlIds, lvlNames, lvlActive, ref lvlCount, ref nextLvlId);
+        }
+        else
+        {
+            SwitchLevel(ref dirty, isAdmin, lvlIds, lvlNames, lvlActive, lvlCount);
+        }
  }
 
 // Пошук позиції довідника за кодом: індекс або -1
@@ -1023,23 +1022,23 @@ static void LevelsMenu(ref bool dirty, bool isAdmin, int[] lvlIds, string[] lvlN
         if (!RequireAdmin(isAdmin))
             return;
 
-     if (lvlCount == 0)
-     {
-         Console.WriteLine("Довідник порожній.");
-         return;
-     }
-     PrintLevels(lvlIds, lvlNames, lvlActive, lvlCount);
-     int id = ReadInt("\nКод рівня: ", 1, int.MaxValue);
-     int index = LevelIndex(lvlIds, lvlCount, id);
-     if (index == -1)
-     {
-         Console.WriteLine($"Рівня з кодом {id} немає.");
-         return;
-     }
-     dirty = true;
-     lvlActive[index] = !lvlActive[index];
-     string state = lvlActive[index] ? "увімкнено" : "вимкнено";
-     Console.WriteLine($"Рівень «{lvlNames[index]}» {state}.");
+        if (lvlCount == 0)
+        {
+            Console.WriteLine("Довідник порожній.");
+            return;
+        }
+        PrintLevels(lvlIds, lvlNames, lvlActive, lvlCount);
+        int id = ReadInt("\nКод рівня: ", 1, int.MaxValue);
+        int index = LevelIndex(lvlIds, lvlCount, id);
+        if (index == -1)
+        {
+            Console.WriteLine($"Рівня з кодом {id} немає.");
+            return;
+        }
+        dirty = true;
+        lvlActive[index] = !lvlActive[index];
+        string state = lvlActive[index] ? "увімкнено" : "вимкнено";
+        Console.WriteLine($"Рівень «{lvlNames[index]}» {state}.");
  }
  
  // Назва за кодом. Невідомий код -> «(невідома)», а не падіння
@@ -1099,21 +1098,21 @@ static void LevelsMenu(ref bool dirty, bool isAdmin, int[] lvlIds, string[] lvlN
         if (!RequireAdmin(isAdmin))
             return;
 
-     if (lvlCount > 0)
-     {
-         return;
-     }
-     string[] names = { "A1", "A2", "B1", "B2", "C1", "C2" };
-     for (int i = 0; i < names.Length; i++)
-     {
-         lvlIds[lvlCount] = nextLvlId;
-         lvlNames[lvlCount] = names[i];
-         lvlActive[lvlCount] = true;
-         lvlCount++;
-         dirty = true;
-         nextLvlId++;
-     }
-     Console.WriteLine($"Довідник заповнено: {names.Length} рівнів.");
+        if (lvlCount > 0)
+        {
+            return;
+        }
+        string[] names = { "A1", "A2", "B1", "B2", "C1", "C2" };
+        for (int i = 0; i < names.Length; i++)
+        {
+            lvlIds[lvlCount] = nextLvlId;
+            lvlNames[lvlCount] = names[i];
+            lvlActive[lvlCount] = true;
+            lvlCount++;
+            dirty = true;
+            nextLvlId++;
+        }
+        Console.WriteLine($"Довідник заповнено: {names.Length} рівнів.");
  }
  
  // Зміна рівня: показує перелік, порожній Enter лишає як було, код має бути активним
@@ -1233,7 +1232,7 @@ static void ShowPivot(int[] levelIds, DateTime[] startDates, int[] paidMonths, i
     PrintPivot(grid, lvlNames, title);
  }
 // Нормалізація. Обрізає краї й стискає подвійні пробіли всередині
- static string Normalize(string input)
+ static string Normalize(string? input)
  {
      if (input == null)
      {
@@ -1315,14 +1314,14 @@ static void ShowPivot(int[] levelIds, DateTime[] startDates, int[] paidMonths, i
                 if (!LooksLikeName(names[i].Trim())) return "Перевірте назву мови.";
         }
         if (kind == 1 && !LooksLikeName(value))
-     {
-         return "Помилка: лише літери, пробіли, дефіси й апострофи (щонайменше дві літери).";
-     }
-     if (kind == 2 && !LooksLikeCode(value))
-     {
-         return "Помилка: лише літери, цифри й дефіс, без пробілів.";
-     }
-     return "";
+        {
+            return "Помилка: лише літери, пробіли, дефіси й апострофи (щонайменше дві літери).";
+        }
+        if (kind == 2 && !LooksLikeCode(value))
+        {
+            return "Помилка: лише літери, цифри й дефіс, без пробілів.";
+        }
+        return "";
  }
  
  // Чи збігається значення із запитом: mode 1 - будь-де, mode 2 - тільки з початку
@@ -1988,7 +1987,7 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
         Console.Write("Шлях до CSV (Enter - records.csv): ");
         string name = (Console.ReadLine() ?? "").Trim().Trim('"');
         string path = PathTo(name == "" ? "records.csv" : name);
-        int mode = ReadInt("1 - додати, 0 - скасувати: ", 0, 1);
+        int mode = ReadInt("1 - додати, 2 - замінити слухачів, 0 - скасувати: ", 0, 2);
         if (mode == 0) return;
         string[] lines;
         try
@@ -2016,7 +2015,10 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
             return;
         }
 
-        int read = 0, accepted = 0;
+        int read = 0, accepted = 0, overflow = 0;
+        // Лише перший коректний рядок починає заміну. Порожній файл не стирає даних.
+        int used = mode == 2 ? 0 : count;
+        int next = mode == 2 ? 1 : nextId;
         bool first = true;
         for (int i = 0; i < lines.Length; i++)
         {
@@ -2035,28 +2037,38 @@ static void SearchEverywhere(string[] contracts, string[] surnames, string[] lan
             double score = 0;
             if (error == "")
                 error = StudentError(p, lvlIds, lvlCount, out id, out level, out date, out months, out score);
-            if (error == "" && FindIndexByContract(contracts, count, p[0]) >= 0)
+            if (error == "" && FindIndexByContract(contracts, used, p[0]) >= 0)
                 error = "повтор договору";
-            if (error == "" && count == contracts.Length)
+            if (error == "" && used == contracts.Length)
+            {
                 error = "немає місця";
+                overflow++;
+            }
             if (error != "")
             {
                 Console.WriteLine($"Рядок {i + 1}: {error}.");
                 continue;
             }
-            contracts[count] = p[0];
-            surnames[count] = p[1];
-            languages[count] = p[2];
-            levelIds[count] = level;
-            groups[count] = p[4].ToUpper();
-            startDates[count] = date;
-            paidMonths[count] = months;
-            scores[count] = score;
-            count++;
+            contracts[used] = p[0];
+            surnames[used] = p[1];
+            languages[used] = p[2];
+            levelIds[used] = level;
+            groups[used] = p[4].ToUpper();
+            startDates[used] = date;
+            paidMonths[used] = months;
+            scores[used] = score;
+            used++;
             accepted++;
-            nextId = Math.Max(nextId, id + 1);
+            next = Math.Max(next, id + 1);
             dirty = true;
         }
+        if (accepted > 0)
+        {
+            count = used;
+            nextId = next;
+        }
+        else Console.WriteLine("Сховище не змінено.");
+        Console.WriteLine($"Не вмістилося: {overflow}.");
         Console.WriteLine($"Прочитано: {read}. Прийнято: {accepted}. Відкинуто: {read - accepted}.");
     }
 }
